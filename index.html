@@ -2150,13 +2150,20 @@ const firebaseConfig = {
                   </div>
                   <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori Usaha</label>
-                    <select onchange="window.__updateVendorForm('kategori', this.value)"
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
-                      <option value="ATK & Fotokopi" ${vf.kategori === 'ATK & Fotokopi' ? 'selected' : ''}>ATK & Fotokopi</option>
-                      <option value="Material & Bahan Bangunan" ${vf.kategori === 'Material & Bahan Bangunan' ? 'selected' : ''}>Material & Bahan Bangunan</option>
-                      <option value="Konsumsi & Rapat" ${vf.kategori === 'Konsumsi & Rapat' ? 'selected' : ''}>Konsumsi & Rapat</option>
-                      <option value="Elektronik & Komputer" ${vf.kategori === 'Elektronik & Komputer' ? 'selected' : ''}>Elektronik & Komputer</option>
-                    </select>
+                    <input type="text" list="kategori-usaha-list" required value="${vf.kategori}"
+                      oninput="window.__updateVendorForm('kategori', this.value)"
+                      placeholder="Pilih atau ketik kategori usaha..."
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+                    <datalist id="kategori-usaha-list">
+                      <option value="ATK & Fotokopi"></option>
+                      <option value="Material & Bahan Bangunan"></option>
+                      <option value="Konsumsi & Rapat"></option>
+                      <option value="Elektronik & Komputer"></option>
+                      <option value="Jasa Tukang & Konstruksi"></option>
+                      <option value="Percetakan & Spanduk"></option>
+                      <option value="Perlengkapan Kebersihan & UKS"></option>
+                      <option value="Transportasi & Ekspedisi"></option>
+                    </datalist>
                   </div>
                 </div>
 
