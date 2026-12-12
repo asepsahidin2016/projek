@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPJ Studio — Sistem Nota & Kwitansi BOSP & Revitalisasi</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Aplikasi Pembuat Nota Toko Multi-Model & Kwitansi Resmi SPJ BOSP dan Bantuan Revitalisasi Bangunan Sekolah" />
+
+  <!-- PWA Manifest via Data URI -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"SPJ Studio - Nota & Kwitansi Sekolah","short_name":"SPJ Studio","start_url":".","display":"standalone","background_color":"#ffffff","theme_color":"#0f172a","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%230f172a%27/%3E%3Cpath d=%27M28 24h44v52H28z%27 fill=%27none%27 stroke=%27%2338bdf8%27 stroke-width=%276%27 rx=%276%27/%3E%3Cpath d=%27M36 40h28M36 52h28M36 64h16%27 stroke=%27%23ffffff%27 stroke-width=%275%27 stroke-linecap=%27round%27/%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}' />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter, JetBrains Mono (untuk nota klasik), Caveat (untuk tulisan tangan nota) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Reset & Full-Page Overlay untuk Blogger/Web */
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #spj-app-root {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #f8fafc;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .font-mono-nota {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .font-handwriting {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    /* Kertas NCR & Efek Stempel */
+    .ncr-pink {
+      background-color: #fff5f7;
+      background-image: radial-gradient(#fbcfe8 0.5px, transparent 0.5px);
+      background-size: 12px 12px;
+    }
+    .ncr-yellow {
+      background-color: #fefce8;
+    }
+    .ncr-blue {
+      background-color: #f0f9ff;
+    }
+
+    .stamp-box {
+      border: 2.5px solid #1d4ed8;
+      color: #1d4ed8;
+      transform: rotate(-6deg);
+      opacity: 0.82;
+      mix-blend-mode: multiply;
+    }
+
+    .stamp-red {
+      border: 2.5px solid #dc2626;
+      color: #dc2626;
+      transform: rotate(-4deg);
+      opacity: 0.85;
+    }
+
+    /* Responsive Navigation Rules */
+    @media (min-width: 1024px) {
+      #desktop-sidebar {
+        display: flex !important;
+      }
+      #mobile-bottom-nav {
+        display: none !important;
+      }
+      #main-content-wrapper {
+        margin-left: 268px;
+        padding-bottom: 2rem;
+      }
+    }
+
+    @media (max-width: 1023px) {
+      #desktop-sidebar {
+        display: none !important;
+      }
+      #mobile-bottom-nav {
+        display: flex !important;
+      }
+      #main-content-wrapper {
+        margin-left: 0;
+        padding-bottom: 6.5rem;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    /* PRINT STYLES - Sangat Penting untuk Cetak SPJ */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #spj-app-root {
+        position: static !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
+      #printable-document-area,
+      #printable-document-area * {
+        visibility: visible !important;
+      }
+      #printable-document-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 12mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      @page {
+        size: auto;
+        margin: 8mm;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="spj-app-root"></div>
+
+  <script type="module">
+    // =========================================================================
+    // KONFIGURASI APLIKASI (SAKLAR UTAMA MODE PREVIEW vs PRODUKSI FIREBASE)
+    // =========================================================================
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+
+    // PASTE FIREBASE CONFIG ANDA DI SINI
+const firebaseConfig = {
+  apiKey: "AIzaSyAeVBbKvsnmRp_bZAu0hj5yIP4y3VC-gKM",
+  authDomain: "notakwin-978ff.firebaseapp.com",
+  projectId: "notakwin-978ff",
+  storageBucket: "notakwin-978ff.firebasestorage.app",
+  messagingSenderId: "431211664094",
+  appId: "1:431211664094:web:0a91549c59ab77dadd684f"
+};
+
+    // =========================================================================
+    // REGISTRASI SERVICE WORKER PWA (1 FILE VIA BLOB)
+    // =========================================================================
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE_NAME = 'spj-studio-v1';
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(fetch(e.request).catch(() => new Response('Offline Mode')));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
+    // =========================================================================
+    // INISIALISASI FIREBASE (HANYA AKTIF JIKA IS_PREVIEW === false)
+    // =========================================================================
+    let fbAuth = null;
+    let fbDb = null;
+    let fbFns = {};
+
+    async function initFirebaseIfProduction() {
+      if (IS_PREVIEW) return;
+      try {
+        const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const authMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+
+        const app = appMod.initializeApp(firebaseConfig);
+        fbAuth = authMod.getAuth(app);
+        fbDb = fsMod.getFirestore(app);
+        fbFns = {
+          signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
+          signOut: authMod.signOut,
+          onAuthStateChanged: authMod.onAuthStateChanged,
+          collection: fsMod.collection,
+          doc: fsMod.doc,
+          getDocs: fsMod.getDocs,
+          getDoc: fsMod.getDoc,
+          setDoc: fsMod.setDoc,
+          addDoc: fsMod.addDoc,
+          updateDoc: fsMod.updateDoc,
+          deleteDoc: fsMod.deleteDoc,
+          query: fsMod.query,
+          where: fsMod.where,
+          orderBy: fsMod.orderBy,
+          onSnapshot: fsMod.onSnapshot,
+          serverTimestamp: fsMod.serverTimestamp
+        };
+      } catch (err) {
+        console.error('Gagal memuat SDK Firebase:', err);
+      }
+    }
+
+    // =========================================================================
+    // STATE APLIKASI & DATA DUMMY (STRICT ISOLATION)
+    // =========================================================================
+    const state = {
+      user: null, // { role: 'admin' | 'operator', name: string, emailOrUsername: string, id: string }
+      loginTab: 'admin', // 'admin' | 'operator'
+      loginError: '',
+      isLoading: false,
+      activeMenu: 'dashboard', // 'dashboard' | 'studio' | 'archive' | 'vendors' | 'operators'
+      toast: null, // { message: string, type: 'success' | 'error' }
+
+      // Data Utama
+      schoolSettings: {
+        namaSekolah: '',
+        npsn: '',
+        alamatSekolah: '',
+        kecamatanKab: '',
+        kepalaSekolah: '',
+        nipKepsek: '',
+        bendaharaBos: '',
+        nipBendahara: '',
+        ketuaRevitalisasi: '',
+        bendaharaRevitalisasi: ''
+      },
+      vendors: [],
+      transactions: [],
+      operators: [],
+
+      // State Studio Pembuat Nota & Kwitansi
+      studio: {
+        editingId: null,
+        jenisDokumen: 'NOTA_TOKO', // 'NOTA_TOKO' | 'KWITANSI_SPJ' | 'BUKTI_UPAH'
+        modelTemplate: 'KLASIK_NCR', // 'KLASIK_NCR' | 'TOKO_BANGUNAN' | 'MODERN_CORPORATE' | 'STRUK_THERMAL' | 'KWITANSI_DINAS'
+        warnaKertas: 'white', // 'white' | 'pink' | 'yellow' | 'blue'
+        tampilkanStempel: true,
+        tampilkanTtdDigital: true,
+        tulisanTanganMode: false,
+
+        nomorBukti: 'BOSP/001/2026',
+        tanggal: new Date().toISOString().split('T')[0],
+        sumberDana: 'BOSP_REGULER', // 'BOSP_REGULER' | 'BOSP_KINERJA' | 'REVITALISASI'
+        kodeKegiatan: '03.03.01 - Penyediaan Alat Tulis Sekolah',
+        kodeRekening: '5.1.02.01.01.0024',
+        vendorId: '',
+        namaToko: '',
+        alamatToko: '',
+        telpToko: '',
+        npwpToko: '',
+        namaPenerimaUang: '',
+        jabatanPenerima: 'Pemilik Toko / Penyedia',
+        keteranganTransaksi: 'Pembelian perlengkapan administrasi & alat tulis kegiatan belajar mengajar',
+        ppnPersen: 0,
+        pphPersen: 0,
+        items: [
+          { nama: 'Kertas HVS A4 70gr Sinar Dunia', qty: 5, satuan: 'Rim', harga: 55000 }
+        ]
+      },
+
+      // Filter Arsip
+      archiveFilter: {
+        search: '',
+        sumberDana: 'ALL',
+        jenisDokumen: 'ALL',
+        dateFrom: '',
+        dateTo: ''
+      },
+
+      // Modal Preview Cetak dari Arsip
+      previewModalDoc: null,
+
+      // Form Vendor & Operator
+      vendorForm: {
+        id: null,
+        namaToko: '',
+        kategori: 'ATK & Fotokopi',
+        alamat: '',
+        telepon: '',
+        npwp: '',
+        pemilik: '',
+        defaultTemplate: 'KLASIK_NCR'
+      },
+      operatorForm: {
+        id: null,
+        namaLengkap: '',
+        jabatan: 'Staf Administrasi SPJ',
+        username: '',
+        password: '',
+        statusAktif: true
+      }
+    };
+
+    // Suntikkan Data Dummy HANYA JIKA IS_PREVIEW === true (Maksimal 2 item per koleksi)
+    if (IS_PREVIEW) {
+      state.schoolSettings = {
+        namaSekolah: 'SD NEGERI 01 KERTAANGSANA',
+        npsn: '20202451',
+        alamatSekolah: 'Jl. Raya Kertaangsana No. 45, Kec. Nyalindung',
+        kecamatanKab: 'Kabupaten Sukabumi, Jawa Barat',
+        kepalaSekolah: 'H. Ahmad Suryana, S.Pd., M.Pd.',
+        nipKepsek: '19720514 199803 1 006',
+        bendaharaBos: 'Siti Nurhasanah, S.Pd.',
+        nipBendahara: '19850821 201001 2 014',
+        ketuaRevitalisasi: 'Dedi Supriadi, S.T.',
+        bendaharaRevitalisasi: 'Rina Marlina, S.E.'
+      };
+
+      state.vendors = [
+        {
+          id: 'vnd-1',
+          namaToko: 'TB. SINAR MAKMUR JAYA',
+          kategori: 'Material & Bahan Bangunan',
+          alamat: 'Jl. Pelabuhan II Km. 18, Nyalindung - Sukabumi',
+          telepon: '0812-9876-5432',
+          npwp: '09.452.118.4-405.000',
+          pemilik: 'H. Endang Suhendar',
+          defaultTemplate: 'TOKO_BANGUNAN'
+        },
+        {
+          id: 'vnd-2',
+          namaToko: 'CV. MITRA AKSARA GRAFIKA',
+          kategori: 'ATK, Percetakan & Komputer',
+          alamat: 'Jl. Jend. Sudirman No. 112, Kota Sukabumi',
+          telepon: '0266-224891',
+          npwp: '81.330.912.1-405.000',
+          pemilik: 'Rizky Pratama, S.Kom.',
+          defaultTemplate: 'MODERN_CORPORATE'
+        }
+      ];
+
+      state.transactions = [
+        {
+          id: 'trx-1',
+          nomorBukti: 'BOSP/014/2026',
+          tanggal: '2026-12-08',
+          sumberDana: 'BOSP_REGULER',
+          kodeKegiatan: '03.03.01 - Pengembangan Perpustakaan & ATK',
+          kodeRekening: '5.1.02.01.01.0024',
+          jenisDokumen: 'NOTA_TOKO',
+          modelTemplate: 'MODERN_CORPORATE',
+          warnaKertas: 'white',
+          tampilkanStempel: true,
+          tampilkanTtdDigital: true,
+          tulisanTanganMode: false,
+          namaToko: 'CV. MITRA AKSARA GRAFIKA',
+          alamatToko: 'Jl. Jend. Sudirman No. 112, Kota Sukabumi',
+          telpToko: '0266-224891',
+          npwpToko: '81.330.912.1-405.000',
+          namaPenerimaUang: 'Rizky Pratama, S.Kom.',
+          jabatanPenerima: 'Direktur CV. Mitra Aksara',
+          keteranganTransaksi: 'Belanja ATK dan Tinta Printer untuk Administrasi Ujian Semester',
+          ppnPersen: 11,
+          pphPersen: 0,
+          items: [
+            { nama: 'Kertas HVS A4 75gr PaperOne', qty: 10, satuan: 'Rim', harga: 58000 },
+            { nama: 'Tinta Epson 003 Original Set (4 Warna)', qty: 2, satuan: 'Set', harga: 340000 }
+          ],
+          subtotal: 1260000,
+          nominalPajak: 138600,
+          totalNominal: 1398600,
+          createdBy: 'Admin Demo'
+        },
+        {
+          id: 'trx-2',
+          nomorBukti: 'REV-RKB/003/2026',
+          tanggal: '2026-12-11',
+          sumberDana: 'REVITALISASI',
+          kodeKegiatan: 'Rehabilitasi Ruang Kelas Baru (RKB) Tahap I',
+          kodeRekening: '5.2.03.01.01.0001',
+          jenisDokumen: 'KWITANSI_SPJ',
+          modelTemplate: 'TOKO_BANGUNAN',
+          warnaKertas: 'yellow',
+          tampilkanStempel: true,
+          tampilkanTtdDigital: true,
+          tulisanTanganMode: true,
+          namaToko: 'TB. SINAR MAKMUR JAYA',
+          alamatToko: 'Jl. Pelabuhan II Km. 18, Nyalindung - Sukabumi',
+          telpToko: '0812-9876-5432',
+          npwpToko: '09.452.118.4-405.000',
+          namaPenerimaUang: 'H. Endang Suhendar',
+          jabatanPenerima: 'Pemilik TB. Sinar Makmur Jaya',
+          keteranganTransaksi: 'Pembelian Semen Tiga Roda, Pasir Pasang, dan Besi Beton untuk Revitalisasi Atap & Dinding Kelas',
+          ppnPersen: 0,
+          pphPersen: 0,
+          items: [
+            { nama: 'Semen Tiga Roda 50 Kg', qty: 40, satuan: 'Zak', harga: 68000 },
+            { nama: 'Besi Beton Polos 10mm SNI', qty: 25, satuan: 'Batang', harga: 74000 },
+            { nama: 'Pasir Pasang Hitam Super', qty: 2, satuan: 'Rit', harga: 1350000 }
+          ],
+          subtotal: 7270000,
+          nominalPajak: 0,
+          totalNominal: 7270000,
+          createdBy: 'Admin Demo'
+        }
+      ];
+
+      state.operators = [
+        {
+          id: 'op-1',
+          namaLengkap: 'Ahmad Fauzi, S.Pd.',
+          jabatan: 'Operator Dapodik & BOSP',
+          username: 'operator1',
+          password: '123',
+          statusAktif: true
+        }
+      ];
+    }
+
+    // =========================================================================
+    // HELPER FUNCTIONS (FORMAT RUPIAH, TERBILANG INDONESIA, TANGGAL)
+    // =========================================================================
+    function formatRupiah(angka) {
+      const num = Number(angka) || 0;
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function formatAngka(angka) {
+      const num = Number(angka) || 0;
+      return num.toLocaleString('id-ID');
+    }
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return '-';
+      const bulan = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parseInt(parts[2], 10)} ${bulan[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+    }
+
+    function terbilang(nilai) {
+      const angka = Math.floor(Math.abs(Number(nilai) || 0));
+      if (angka === 0) return 'Nol Rupiah';
+      const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+
+      function konversi(n) {
+        if (n < 12) return ' ' + huruf[n];
+        if (n < 20) return konversi(n - 10) + ' Belas';
+        if (n < 100) return konversi(Math.floor(n / 10)) + ' Puluh' + konversi(n % 10);
+        if (n < 200) return ' Seratus' + konversi(n - 100);
+        if (n < 1000) return konversi(Math.floor(n / 100)) + ' Ratus' + konversi(n % 100);
+        if (n < 2000) return ' Seribu' + konversi(n - 1000);
+        if (n < 1000000) return konversi(Math.floor(n / 1000)) + ' Ribu' + konversi(n % 1000);
+        if (n < 1000000000) return konversi(Math.floor(n / 1000000)) + ' Juta' + konversi(n % 1000000);
+        if (n < 1000000000000) return konversi(Math.floor(n / 1000000000)) + ' Miliar' + konversi(n % 1000000000);
+        return '';
+      }
+
+      return konversi(angka).trim().replace(/\s+/g, ' ') + ' Rupiah';
+    }
+
+    function showToast(message, type = 'success') {
+      state.toast = { message, type };
+      render();
+      setTimeout(() => {
+        state.toast = null;
+        render();
+      }, 3400);
+    }
+
+    function getSumberDanaLabel(code) {
+      if (code === 'BOSP_REGULER') return 'BOSP Reguler';
+      if (code === 'BOSP_KINERJA') return 'BOSP Kinerja';
+      if (code === 'REVITALISASI') return 'Bantuan Revitalisasi Sekolah';
+      if (code === 'PEMBELIAN_UMUM') return 'Pembelian Umum / Biasa';
+      return code;
+    }
+
+    function calculateStudioTotals(docObj = state.studio) {
+      const subtotal = (docObj.items || []).reduce((acc, item) => {
+        return acc + ((Number(item.qty) || 0) * (Number(item.harga) || 0));
+      }, 0);
+      const ppnNominal = Math.round(subtotal * ((Number(docObj.ppnPersen) || 0) / 100));
+      const pphNominal = Math.round(subtotal * ((Number(docObj.pphPersen) || 0) / 100));
+      const totalNominal = subtotal + ppnNominal;
+      return { subtotal, ppnNominal, pphNominal, totalNominal };
+    }
+
+    // =========================================================================
+    // OPERASI DATABASE (DUAL-MODE: IN-MEMORY PREVIEW vs FIRESTORE PRODUCTION)
+    // =========================================================================
+    let unsubscribers = [];
+
+    function cleanupListeners() {
+      unsubscribers.forEach(fn => { if (typeof fn === 'function') fn(); });
+      unsubscribers = [];
+    }
+
+    async function subscribeProductionData() {
+      if (IS_PREVIEW || !fbDb) return;
+      cleanupListeners();
+
+      // 1. School Settings
+      const settingsRef = fbFns.doc(fbDb, 'school_settings', 'main');
+      unsubscribers.push(fbFns.onSnapshot(settingsRef, (snap) => {
+        if (snap.exists()) {
+          state.schoolSettings = { ...state.schoolSettings, ...snap.data() };
+          render();
+        }
+      }));
+
+      // 2. Vendors
+      const vendorsCol = fbFns.collection(fbDb, 'vendors');
+      unsubscribers.push(fbFns.onSnapshot(vendorsCol, (snap) => {
+        state.vendors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }));
+
+      // 3. Transactions
+      const trxCol = fbFns.collection(fbDb, 'transactions');
+      unsubscribers.push(fbFns.onSnapshot(trxCol, (snap) => {
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || ''));
+        state.transactions = list;
+        render();
+      }));
+
+      // 4. Users / Operators (Hanya dimuat jika role admin)
+      if (state.user && state.user.role === 'admin') {
+        const usersCol = fbFns.collection(fbDb, 'users');
+        unsubscribers.push(fbFns.onSnapshot(usersCol, (snap) => {
+          state.operators = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          render();
+        }));
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      state.loginError = '';
+      state.isLoading = true;
+      render();
+
+      const form = e.target;
+      if (state.loginTab === 'admin') {
+        const email = form.email.value.trim();
+        const password = form.password.value;
+
+        if (IS_PREVIEW) {
+          if (email === 'admin@sekolah.sch.id' && password === 'admin123') {
+            state.user = { role: 'admin', name: 'Bendahara & Admin SPJ', emailOrUsername: email, id: 'admin-demo' };
+            state.isLoading = false;
+            showToast('Berhasil masuk sebagai Admin (Mode Preview)');
+          } else {
+            state.loginError = 'Gunakan akun demo: admin@sekolah.sch.id / admin123';
+            state.isLoading = false;
+            render();
+          }
+          return;
+        }
+
+        // Mode Produksi: Firebase Authentication
+        try {
+          const cred = await fbFns.signInWithEmailAndPassword(fbAuth, email, password);
+          state.user = {
+            role: 'admin',
+            name: cred.user.displayName || 'Administrator SPJ',
+            emailOrUsername: cred.user.email,
+            id: cred.user.uid
+          };
+          state.isLoading = false;
+          await subscribeProductionData();
+          showToast('Login Admin berhasil terhubung ke Firebase.');
+        } catch (err) {
+          state.loginError = 'Login gagal: Email atau password Admin tidak valid di Firebase Auth.';
+          state.isLoading = false;
+          render();
+        }
+      } else {
+        // Tab Operator / User (Validasi ke Koleksi Firestore 'users')
+        const username = form.username.value.trim();
+        const password = form.password.value;
+
+        if (IS_PREVIEW) {
+          const found = state.operators.find(op => op.username === username && op.password === password);
+          if (found) {
+            if (!found.statusAktif) {
+              state.loginError = 'Akun operator ini sedang dinonaktifkan.';
+            } else {
+              state.user = { role: 'operator', name: found.namaLengkap, emailOrUsername: found.username, id: found.id };
+              showToast(`Selamat datang, ${found.namaLengkap}`);
+            }
+          } else {
+            state.loginError = 'Username/password salah. Demo Operator: operator1 / 123';
+          }
+          state.isLoading = false;
+          render();
+          return;
+        }
+
+        // Mode Produksi: Query Langsung ke Firestore
+        try {
+          const q = fbFns.query(
+            fbFns.collection(fbDb, 'users'),
+            fbFns.where('username', '==', username),
+            fbFns.where('password', '==', password)
+          );
+          const snap = await fbFns.getDocs(q);
+          if (snap.empty) {
+            state.loginError = 'Username atau Password Operator tidak ditemukan di database.';
+          } else {
+            const docData = snap.docs[0];
+            const op = docData.data();
+            if (op.statusAktif === false) {
+              state.loginError = 'Akun Operator Anda telah dinonaktifkan oleh Admin.';
+            } else {
+              state.user = {
+                role: 'operator',
+                name: op.namaLengkap || username,
+                emailOrUsername: op.username,
+                id: docData.id
+              };
+              await subscribeProductionData();
+              showToast(`Selamat bekerja, ${state.user.name}`);
+            }
+          }
+        } catch (err) {
+          state.loginError = 'Terjadi kesalahan koneksi ke database Firestore. Periksa Rules & Config.';
+        }
+        state.isLoading = false;
+        render();
+      }
+    }
+
+    async function handleLogout() {
+      cleanupListeners();
+      if (!IS_PREVIEW && fbAuth && state.user?.role === 'admin') {
+        try { await fbFns.signOut(fbAuth); } catch (_) {}
+      }
+      state.user = null;
+      state.activeMenu = 'dashboard';
+      render();
+    }
+
+    // =========================================================================
+    // CRUD TRANSAKSI NOTA & KWITANSI
+    // =========================================================================
+    async function saveTransaction() {
+      const s = state.studio;
+      if (!s.nomorBukti.trim() || !s.namaToko.trim()) {
+        showToast('Nomor Bukti dan Nama Toko / Penyedia wajib diisi!', 'error');
+        return;
+      }
+      if (!s.items || s.items.length === 0) {
+        showToast('Minimal harus ada 1 rincian barang atau jasa!', 'error');
+        return;
+      }
+
+      const totals = calculateStudioTotals(s);
+      const payload = {
+        nomorBukti: s.nomorBukti.trim(),
+        tanggal: s.tanggal,
+        sumberDana: s.sumberDana,
+        kodeKegiatan: s.kodeKegiatan.trim(),
+        kodeRekening: s.kodeRekening.trim(),
+        jenisDokumen: s.jenisDokumen,
+        modelTemplate: s.modelTemplate,
+        warnaKertas: s.warnaKertas,
+        tampilkanStempel: Boolean(s.tampilkanStempel),
+        tampilkanTtdDigital: Boolean(s.tampilkanTtdDigital),
+        tulisanTanganMode: Boolean(s.tulisanTanganMode),
+        vendorId: s.vendorId || '',
+        namaToko: s.namaToko.trim(),
+        alamatToko: s.alamatToko.trim(),
+        telpToko: s.telpToko.trim(),
+        npwpToko: s.npwpToko.trim(),
+        namaPenerimaUang: s.namaPenerimaUang.trim() || s.namaToko.trim(),
+        jabatanPenerima: s.jabatanPenerima.trim(),
+        keteranganTransaksi: s.keteranganTransaksi.trim(),
+        ppnPersen: Number(s.ppnPersen) || 0,
+        pphPersen: Number(s.pphPersen) || 0,
+        items: s.items.map(it => ({
+          nama: it.nama || 'Item',
+          qty: Number(it.qty) || 1,
+          satuan: it.satuan || 'Unit',
+          harga: Number(it.harga) || 0
+        })),
+        subtotal: totals.subtotal,
+        nominalPajak: totals.ppnNominal,
+        totalNominal: totals.totalNominal,
+        createdBy: state.user?.name || 'User'
+      };
+
+      if (IS_PREVIEW) {
+        if (s.editingId) {
+          const idx = state.transactions.findIndex(t => t.id === s.editingId);
+          if (idx !== -1) state.transactions[idx] = { ...payload, id: s.editingId };
+          showToast('Dokumen SPJ berhasil diperbarui (Preview).');
+        } else {
+          state.transactions.unshift({ ...payload, id: 'trx-' + Date.now() });
+          showToast('Nota & Kwitansi baru tersimpan di arsip (Preview).');
+        }
+        state.studio.editingId = null;
+        render();
+        return;
+      }
+
+      // Produksi Firestore
+      try {
+        if (s.editingId) {
+          await fbFns.updateDoc(fbFns.doc(fbDb, 'transactions', s.editingId), payload);
+          showToast('Dokumen berhasil diperbarui ke Firestore.');
+        } else {
+          await fbFns.addDoc(fbFns.collection(fbDb, 'transactions'), {
+            ...payload,
+            createdAt: fbFns.serverTimestamp()
+          });
+          showToast('Dokumen berhasil disimpan ke database sekolah.');
+        }
+        state.studio.editingId = null;
+        render();
+      } catch (err) {
+        showToast('Gagal menyimpan dokumen: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteTransaction(id) {
+      if (IS_PREVIEW) {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        showToast('Dokumen dihapus dari daftar (Preview).');
+        render();
+        return;
+      }
+      try {
+        await fbFns.deleteDoc(fbFns.doc(fbDb, 'transactions', id));
+        showToast('Dokumen berhasil dihapus dari Firestore.');
+      } catch (err) {
+        showToast('Gagal menghapus dokumen.', 'error');
+      }
+    }
+
+    function loadTransactionToStudio(trx, asDuplicate = false) {
+      state.studio = {
+        ...state.studio,
+        editingId: asDuplicate ? null : trx.id,
+        jenisDokumen: trx.jenisDokumen || 'NOTA_TOKO',
+        modelTemplate: trx.modelTemplate || 'KLASIK_NCR',
+        warnaKertas: trx.warnaKertas || 'white',
+        tampilkanStempel: trx.tampilkanStempel !== false,
+        tampilkanTtdDigital: trx.tampilkanTtdDigital !== false,
+        tulisanTanganMode: Boolean(trx.tulisanTanganMode),
+        nomorBukti: asDuplicate ? trx.nomorBukti + '-COPY' : trx.nomorBukti,
+        tanggal: asDuplicate ? new Date().toISOString().split('T')[0] : trx.tanggal,
+        sumberDana: trx.sumberDana || 'BOSP_REGULER',
+        kodeKegiatan: trx.kodeKegiatan || '',
+        kodeRekening: trx.kodeRekening || '',
+        vendorId: trx.vendorId || '',
+        namaToko: trx.namaToko || '',
+        alamatToko: trx.alamatToko || '',
+        telpToko: trx.telpToko || '',
+        npwpToko: trx.npwpToko || '',
+        namaPenerimaUang: trx.namaPenerimaUang || '',
+        jabatanPenerima: trx.jabatanPenerima || '',
+        keteranganTransaksi: trx.keteranganTransaksi || '',
+        ppnPersen: trx.ppnPersen || 0,
+        pphPersen: trx.pphPersen || 0,
+        items: JSON.parse(JSON.stringify(trx.items || []))
+      };
+      state.activeMenu = 'studio';
+      showToast(asDuplicate ? 'Dokumen diduplikasi ke Studio.' : 'Dokumen dimuat untuk diedit.');
+      render();
+    }
+
+    // =========================================================================
+    // CRUD PENGATURAN SEKOLAH, VENDOR & OPERATOR
+    // =========================================================================
+    async function saveSchoolSettings(e) {
+      e.preventDefault();
+      const f = e.target;
+      const updated = {
+        namaSekolah: f.namaSekolah.value.trim(),
+        npsn: f.npsn.value.trim(),
+        alamatSekolah: f.alamatSekolah.value.trim(),
+        kecamatanKab: f.kecamatanKab.value.trim(),
+        kepalaSekolah: f.kepalaSekolah.value.trim(),
+        nipKepsek: f.nipKepsek.value.trim(),
+        bendaharaBos: f.bendaharaBos.value.trim(),
+        nipBendahara: f.nipBendahara.value.trim(),
+        ketuaRevitalisasi: f.ketuaRevitalisasi.value.trim(),
+        bendaharaRevitalisasi: f.bendaharaRevitalisasi.value.trim()
+      };
+
+      if (IS_PREVIEW) {
+        state.schoolSettings = updated;
+        showToast('Identitas Sekolah & Penandatangan diperbarui (Preview).');
+        render();
+        return;
+      }
+
+      try {
+        await fbFns.setDoc(fbFns.doc(fbDb, 'school_settings', 'main'), updated, { merge: true });
+        showToast('Identitas Sekolah berhasil disimpan ke Firestore.');
+      } catch (err) {
+        showToast('Gagal menyimpan pengaturan sekolah.', 'error');
+      }
+    }
+
+    async function saveVendor(e) {
+      e.preventDefault();
+      const v = state.vendorForm;
+      if (!v.namaToko.trim()) return;
+      const data = {
+        namaToko: v.namaToko.trim(),
+        kategori: v.kategori,
+        alamat: v.alamat.trim(),
+        telepon: v.telepon.trim(),
+        npwp: v.npwp.trim(),
+        pemilik: v.pemilik.trim(),
+        defaultTemplate: v.defaultTemplate
+      };
+
+      if (IS_PREVIEW) {
+        if (v.id) {
+          const idx = state.vendors.findIndex(x => x.id === v.id);
+          if (idx !== -1) state.vendors[idx] = { ...data, id: v.id };
+        } else {
+          state.vendors.push({ ...data, id: 'vnd-' + Date.now() });
+        }
+        state.vendorForm = { id: null, namaToko: '', kategori: 'ATK & Fotokopi', alamat: '', telepon: '', npwp: '', pemilik: '', defaultTemplate: 'KLASIK_NCR' };
+        showToast('Data Toko Rekanan tersimpan (Preview).');
+        render();
+        return;
+      }
+
+      try {
+        if (v.id) {
+          await fbFns.updateDoc(fbFns.doc(fbDb, 'vendors', v.id), data);
+        } else {
+          await fbFns.addDoc(fbFns.collection(fbDb, 'vendors'), data);
+        }
+        state.vendorForm = { id: null, namaToko: '', kategori: 'ATK & Fotokopi', alamat: '', telepon: '', npwp: '', pemilik: '', defaultTemplate: 'KLASIK_NCR' };
+        showToast('Toko Rekanan berhasil disimpan.');
+        render();
+      } catch (err) {
+        showToast('Gagal menyimpan toko rekanan.', 'error');
+      }
+    }
+
+    async function deleteVendor(id) {
+      if (IS_PREVIEW) {
+        state.vendors = state.vendors.filter(v => v.id !== id);
+        showToast('Toko rekanan dihapus.');
+        render();
+        return;
+      }
+      try {
+        await fbFns.deleteDoc(fbFns.doc(fbDb, 'vendors', id));
+        showToast('Toko rekanan dihapus dari database.');
+      } catch (_) {}
+    }
+
+    async function saveOperator(e) {
+      e.preventDefault();
+      const o = state.operatorForm;
+      if (!o.username.trim() || !o.password.trim() || !o.namaLengkap.trim()) {
+        showToast('Nama lengkap, username, dan password wajib diisi!', 'error');
+        return;
+      }
+      const data = {
+        namaLengkap: o.namaLengkap.trim(),
+        jabatan: o.jabatan.trim() || 'Operator SPJ',
+        username: o.username.trim(),
+        password: o.password.trim(),
+        statusAktif: Boolean(o.statusAktif)
+      };
+
+      if (IS_PREVIEW) {
+        if (o.id) {
+          const idx = state.operators.findIndex(x => x.id === o.id);
+          if (idx !== -1) state.operators[idx] = { ...data, id: o.id };
+        } else {
+          state.operators.push({ ...data, id: 'op-' + Date.now() });
+        }
+        state.operatorForm = { id: null, namaLengkap: '', jabatan: 'Staf Administrasi SPJ', username: '', password: '', statusAktif: true };
+        showToast('Akun Operator berhasil disimpan (Preview).');
+        render();
+        return;
+      }
+
+      try {
+        if (o.id) {
+          await fbFns.updateDoc(fbFns.doc(fbDb, 'users', o.id), data);
+        } else {
+          await fbFns.addDoc(fbFns.collection(fbDb, 'users'), data);
+        }
+        state.operatorForm = { id: null, namaLengkap: '', jabatan: 'Staf Administrasi SPJ', username: '', password: '', statusAktif: true };
+        showToast('Akun Operator tersimpan di Firestore.');
+        render();
+      } catch (err) {
+        showToast('Gagal menyimpan akun operator.', 'error');
+      }
+    }
+
+    async function deleteOperator(id) {
+      if (IS_PREVIEW) {
+        state.operators = state.operators.filter(o => o.id !== id);
+        showToast('Akun operator dihapus.');
+        render();
+        return;
+      }
+      try {
+        await fbFns.deleteDoc(fbFns.doc(fbDb, 'users', id));
+        showToast('Akun operator dihapus dari Firestore.');
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // RENDERER KERTAS NOTA & KWITANSI MULTI-MODEL
+    // =========================================================================
+    function renderDocumentPaper(docData) {
+      const sch = state.schoolSettings;
+      const totals = calculateStudioTotals(docData);
+      const tglFormatted = formatTanggalIndo(docData.tanggal);
+      const handClass = docData.tulisanTanganMode ? 'font-handwriting text-base text-blue-950' : '';
+      const paperBg =
+        docData.warnaKertas === 'pink' ? 'ncr-pink' :
+        docData.warnaKertas === 'yellow' ? 'ncr-yellow' :
+        docData.warnaKertas === 'blue' ? 'ncr-blue' : 'bg-white';
+
+      // 1. JIKA JENIS DOKUMEN = KWITANSI RESMI SPJ BOSP / REVITALISASI / UMUM
+      if (docData.jenisDokumen === 'KWITANSI_SPJ' || docData.modelTemplate === 'KWITANSI_DINAS') {
+        const isRev = docData.sumberDana === 'REVITALISASI';
+        const isUmum = docData.sumberDana === 'PEMBELIAN_UMUM';
+        const judulSumber = isUmum
+          ? 'BUKTI PEMBAYARAN / TRANSAKSI PEMBELIAN UMUM'
+          : isRev
+            ? 'BANTUAN PEMERINTAH PROGRAM REVITALISASI SATUAN PENDIDIKAN'
+            : `DANA BANTUAN OPERASIONAL SATUAN PENDIDIKAN (${getSumberDanaLabel(docData.sumberDana).toUpperCase()})`;
+
+        const headerInstansi = isUmum ? (docData.namaToko || 'KWITANSI PEMBAYARAN') : (sch.namaSekolah || 'NAMA SATUAN PENDIDIKAN');
+        const headerSub = isUmum
+          ? `${docData.alamatToko || 'Alamat Penyedia / Toko'} ${docData.telpToko ? `• Telp: ${docData.telpToko}` : ''}`
+          : `${sch.alamatSekolah || 'Alamat Sekolah'} ${sch.npsn ? `• NPSN: ${sch.npsn}` : ''}`;
+
+        const sudahTerimaDari = isUmum
+          ? (sch.namaSekolah || 'Pembeli / Pelanggan Umum')
+          : `${isRev ? 'Bendahara Panitia' : 'Bendahara BOSP'} ${sch.namaSekolah || 'Satuan Pendidikan'}`;
+
+        const penanggungJawab1Label = isRev ? 'Ketua Panitia Pembangunan,' : 'Kepala Sekolah,';
+        const penanggungJawab1Nama = isRev ? (sch.ketuaRevitalisasi || sch.kepalaSekolah || '...........................') : (sch.kepalaSekolah || '...........................');
+        const penanggungJawab1Nip = isRev ? 'Ketua Tim Pelaksana' : `NIP. ${sch.nipKepsek || '-'}`;
+
+        const bendaharaLabel = isUmum ? 'Pembeli / Yang Membayar,' : (isRev ? 'Bendahara Panitia,' : 'Bendahara BOSP,');
+        const bendaharaNama = isUmum ? (sch.namaSekolah || '...........................') : (isRev ? (sch.bendaharaRevitalisasi || sch.bendaharaBos || '...........................') : (sch.bendaharaBos || '...........................'));
+        const bendaharaNip = isUmum ? 'Pihak Pembeli' : (isRev ? 'Bendahara Revitalisasi' : `NIP. ${sch.nipBendahara || '-'}`);
+
+        return `
+          <div id="printable-document-area" class="bg-white border-2 border-slate-900 p-6 sm:p-8 text-slate-900 shadow-sm max-w-4xl mx-auto">
+            <!-- Kop / Header Kwitansi SPJ -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b-2 border-slate-900 pb-3 mb-4 gap-2">
+              <div>
+                <p class="text-[11px] font-bold tracking-wider uppercase text-slate-600">${judulSumber}</p>
+                <h2 class="text-lg font-extrabold uppercase tracking-tight">${headerInstansi}</h2>
+                <p class="text-xs text-slate-600">${headerSub}</p>
+              </div>
+              <div class="border border-slate-800 px-3 py-1.5 text-xs bg-slate-50 shrink-0">
+                <div class="flex justify-between gap-4"><span class="font-semibold">No. Bukti:</span><span class="font-mono-nota font-bold">${docData.nomorBukti}</span></div>
+                ${!isUmum ? `<div class="flex justify-between gap-4"><span class="font-semibold">Kode Rek:</span><span class="font-mono-nota">${docData.kodeRekening || '-'}</span></div>` : ''}
+                <div class="flex justify-between gap-4"><span class="font-semibold">Kategori:</span><span>${getSumberDanaLabel(docData.sumberDana)}</span></div>
+              </div>
+            </div>
+
+            <div class="text-center mb-5">
+              <h1 class="text-xl font-extrabold tracking-[0.2em] underline decoration-2 underline-offset-4">KWITANSI / BUKTI PEMBAYARAN</h1>
+              ${docData.kodeKegiatan ? `<p class="text-xs text-slate-600 mt-1">${isUmum ? 'Keperluan' : 'Kegiatan'}: ${docData.kodeKegiatan}</p>` : ''}
+            </div>
+
+            <!-- Badan Kwitansi -->
+            <table class="w-full text-sm mb-4">
+              <tbody>
+                <tr>
+                  <td class="py-1.5 w-44 font-semibold align-top">Sudah Terima Dari</td>
+                  <td class="py-1.5 w-4 align-top">:</td>
+                  <td class="py-1.5 font-medium">${sudahTerimaDari}</td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 font-semibold align-top">Uang Sejumlah</td>
+                  <td class="py-1.5 align-top">:</td>
+                  <td class="py-1.5">
+                    <div class="bg-slate-100 border border-slate-400 px-3 py-1.5 font-bold italic text-slate-900">
+                      # ${terbilang(totals.totalNominal)} #
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-1.5 font-semibold align-top">Untuk Pembayaran</td>
+                  <td class="py-1.5 align-top">:</td>
+                  <td class="py-1.5 leading-relaxed">
+                    ${docData.keteranganTransaksi}
+                    <span class="block text-xs text-slate-600 mt-0.5">Penyedia / Toko: <strong>${docData.namaToko}</strong> (${docData.alamatToko || '-'})</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Lampiran Rincian Barang/Material Ringkas di Dalam Kwitansi -->
+            <div class="mb-5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Rincian Pembelian / Pekerjaan:</p>
+              <table class="w-full border-collapse border border-slate-700 text-xs">
+                <thead>
+                  <tr class="bg-slate-100">
+                    <th class="border border-slate-700 px-2 py-1.5 text-center w-8">No</th>
+                    <th class="border border-slate-700 px-2 py-1.5 text-left">Uraian Barang / Bahan / Jasa</th>
+                    <th class="border border-slate-700 px-2 py-1.5 text-center w-20">Volume</th>
+                    <th class="border border-slate-700 px-2 py-1.5 text-right w-28">Harga Satuan</th>
+                    <th class="border border-slate-700 px-2 py-1.5 text-right w-32">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(docData.items || []).map((item, i) => `
+                    <tr>
+                      <td class="border border-slate-700 px-2 py-1 text-center">${i + 1}</td>
+                      <td class="border border-slate-700 px-2 py-1">${item.nama}</td>
+                      <td class="border border-slate-700 px-2 py-1 text-center">${item.qty} ${item.satuan}</td>
+                      <td class="border border-slate-700 px-2 py-1 text-right font-mono-nota">${formatAngka(item.harga)}</td>
+                      <td class="border border-slate-700 px-2 py-1 text-right font-mono-nota">${formatAngka((Number(item.qty)||0)*(Number(item.harga)||0))}</td>
+                    </tr>
+                  `).join('')}
+                  ${totals.ppnNominal > 0 ? `
+                    <tr>
+                      <td colspan="4" class="border border-slate-700 px-2 py-1 text-right font-semibold">PPN (${docData.ppnPersen}%)</td>
+                      <td class="border border-slate-700 px-2 py-1 text-right font-mono-nota">${formatAngka(totals.ppnNominal)}</td>
+                    </tr>
+                  ` : ''}
+                  <tr class="bg-slate-100 font-bold">
+                    <td colspan="4" class="border border-slate-700 px-2 py-1.5 text-right uppercase">Total Dibayarkan</td>
+                    <td class="border border-slate-700 px-2 py-1.5 text-right font-mono-nota text-sm">${formatRupiah(totals.totalNominal)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Box Nominal & Area Tanda Tangan 3 Kolom SPJ -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-6">
+              <div class="border-2 border-slate-900 bg-slate-100 px-5 py-2.5">
+                <span class="text-xs font-bold uppercase block text-slate-600">Terbilang Angka:</span>
+                <span class="text-xl font-extrabold font-mono-nota">${formatRupiah(totals.totalNominal)}</span>
+              </div>
+              <div class="text-xs text-right">
+                <p>Lunas Dibayar Tanggal: <strong>${tglFormatted}</strong></p>
+              </div>
+            </div>
+
+            <div class="grid ${isUmum ? 'grid-cols-2' : 'grid-cols-3'} gap-3 text-center text-xs pt-2">
+              ${!isUmum ? `
+                <div class="flex flex-col justify-between min-h-[125px]">
+                  <div>
+                    <p>Menyetujui,</p>
+                    <p class="font-semibold">${penanggungJawab1Label}</p>
+                  </div>
+                  <div>
+                    <p class="font-bold underline">${penanggungJawab1Nama}</p>
+                    <p class="text-[11px] text-slate-600">${penanggungJawab1Nip}</p>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="flex flex-col justify-between min-h-[125px]">
+                <div>
+                  <p>${isUmum ? 'Yang Membayar,' : 'Lunas Dibayar,'}</p>
+                  <p class="font-semibold">${bendaharaLabel}</p>
+                </div>
+                <div>
+                  <p class="font-bold underline">${bendaharaNama}</p>
+                  <p class="text-[11px] text-slate-600">${bendaharaNip}</p>
+                </div>
+              </div>
+
+              <div class="flex flex-col justify-between min-h-[125px] relative">
+                <div>
+                  <p>${sch.kecamatanKab ? sch.kecamatanKab.split(',')[0] : 'Tempat'}, ${tglFormatted}</p>
+                  <p class="font-semibold">Yang Menerima Uang,</p>
+                </div>
+                ${totals.totalNominal >= 5000000 ? `
+                  <div class="mx-auto my-1 border border-dashed border-slate-400 px-2 py-1 text-[9px] text-slate-500 w-24">
+                    MATERAI<br/>Rp 10.000
+                  </div>
+                ` : ''}
+                ${docData.tampilkanStempel ? `
+                  <div class="stamp-box px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider mx-auto my-1 rounded">
+                    ${docData.namaToko}
+                  </div>
+                ` : ''}
+                <div>
+                  <p class="font-bold underline">${docData.namaPenerimaUang || docData.namaToko}</p>
+                  <p class="text-[11px] text-slate-600">${docData.jabatanPenerima || 'Penyedia / Toko'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2. MODEL STRUK THERMAL KASIR MODERN (MINIMARKET / TOKO ATK MODERN)
+      if (docData.modelTemplate === 'STRUK_THERMAL') {
+        const isUmum = docData.sumberDana === 'PEMBELIAN_UMUM';
+        return `
+          <div id="printable-document-area" class="bg-white border border-slate-300 p-6 font-mono-nota text-xs text-slate-900 max-w-sm mx-auto shadow-sm">
+            <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
+              <h2 class="text-base font-bold uppercase tracking-wide">${docData.namaToko}</h2>
+              <p class="text-[11px] text-slate-600">${docData.alamatToko || 'Alamat Toko'}</p>
+              ${docData.telpToko ? `<p class="text-[11px] text-slate-600">Telp: ${docData.telpToko}</p>` : ''}
+              ${docData.npwpToko ? `<p class="text-[10px] text-slate-500">NPWP: ${docData.npwpToko}</p>` : ''}
+            </div>
+
+            <div class="space-y-0.5 text-[11px] border-b border-dashed border-slate-400 pb-2.5 mb-3">
+              <div class="flex justify-between"><span>NO. NOTA</span><span>: ${docData.nomorBukti}</span></div>
+              <div class="flex justify-between"><span>TANGGAL</span><span>: ${tglFormatted}</span></div>
+              <div class="flex justify-between"><span>PELANGGAN</span><span class="truncate max-w-[170px]">: ${sch.namaSekolah || 'Pelanggan Umum'}</span></div>
+              <div class="flex justify-between"><span>KASIR</span><span>: ${docData.namaPenerimaUang || 'ADMIN'}</span></div>
+            </div>
+
+            <div class="space-y-2 border-b border-dashed border-slate-400 pb-3 mb-3">
+              ${(docData.items || []).map(item => `
+                <div>
+                  <div class="font-semibold">${item.nama}</div>
+                  <div class="flex justify-between text-[11px] text-slate-700 pl-2">
+                    <span>${item.qty} ${item.satuan} x ${formatAngka(item.harga)}</span>
+                    <span class="font-bold text-slate-900">${formatAngka((Number(item.qty)||0)*(Number(item.harga)||0))}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="space-y-1 text-xs border-b border-dashed border-slate-400 pb-3 mb-3">
+              <div class="flex justify-between"><span>SUBTOTAL</span><span>${formatRupiah(totals.subtotal)}</span></div>
+              ${totals.ppnNominal > 0 ? `<div class="flex justify-between"><span>PPN (${docData.ppnPersen}%)</span><span>${formatRupiah(totals.ppnNominal)}</span></div>` : ''}
+              <div class="flex justify-between text-sm font-extrabold pt-1 border-t border-slate-300">
+                <span>TOTAL TUNAI</span>
+                <span>${formatRupiah(totals.totalNominal)}</span>
+              </div>
+            </div>
+
+            <div class="text-center text-[10px] text-slate-600 space-y-1">
+              <p class="font-bold text-slate-800">*** LUNAS / PAID ***</p>
+              <p>Terima kasih atas kepercayaan Anda</p>
+              <p class="text-[9px]">${isUmum ? 'Bukti Pembelian Sah' : `Dokumen Sah Pendukung SPJ ${getSumberDanaLabel(docData.sumberDana)}`}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. MODEL NOTA MODERN CORPORATE / FAKTUR RESMI CV/PT
+      if (docData.modelTemplate === 'MODERN_CORPORATE') {
+        const isUmum = docData.sumberDana === 'PEMBELIAN_UMUM';
+        return `
+          <div id="printable-document-area" class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-slate-800 max-w-4xl mx-auto shadow-sm">
+            <div class="flex flex-col sm:flex-row justify-between items-start border-b-2 border-indigo-600 pb-5 mb-6 gap-4">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider mb-1">FAKTUR PENJUALAN / INVOICE</span>
+                <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">${docData.namaToko}</h2>
+                <p class="text-xs text-slate-500 mt-1">${docData.alamatToko || '-'}</p>
+                <div class="flex flex-wrap gap-3 text-xs text-slate-500 mt-0.5">
+                  ${docData.telpToko ? `<span>Telp: ${docData.telpToko}</span>` : ''}
+                  ${docData.npwpToko ? `<span>NPWP: ${docData.npwpToko}</span>` : ''}
+                </div>
+              </div>
+              <div class="sm:text-right bg-slate-50 p-3.5 rounded-lg border border-slate-200 w-full sm:w-auto">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Nomor Invoice</p>
+                <p class="text-base font-bold font-mono-nota text-indigo-700">${docData.nomorBukti}</p>
+                <p class="text-xs text-slate-600 mt-1">Tanggal: <strong>${tglFormatted}</strong></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-xs">
+              <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-100">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ditagihkan Kepada:</p>
+                <p class="font-bold text-sm text-slate-900">${sch.namaSekolah || 'Pelanggan / Pembeli'}</p>
+                <p class="text-slate-600">${sch.alamatSekolah || '-'}</p>
+                <p class="text-slate-500 mt-1">Kategori: <span class="font-semibold text-slate-700">${getSumberDanaLabel(docData.sumberDana)}</span></p>
+              </div>
+              <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-100">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Keterangan Pembelian:</p>
+                <p class="text-slate-700 leading-relaxed">${docData.keteranganTransaksi}</p>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto mb-6">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white">
+                    <th class="py-2.5 px-3 text-left rounded-tl-lg w-10">No</th>
+                    <th class="py-2.5 px-3 text-left">Deskripsi Barang / Jasa</th>
+                    <th class="py-2.5 px-3 text-center w-24">Qty</th>
+                    <th class="py-2.5 px-3 text-right w-32">Harga Satuan</th>
+                    <th class="py-2.5 px-3 text-right rounded-tr-lg w-36">Total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 border-b border-slate-300">
+                  ${(docData.items || []).map((item, idx) => `
+                    <tr class="${idx % 2 === 1 ? 'bg-slate-50/60' : ''}">
+                      <td class="py-2.5 px-3 text-slate-500">${idx + 1}</td>
+                      <td class="py-2.5 px-3 font-medium text-slate-900">${item.nama}</td>
+                      <td class="py-2.5 px-3 text-center">${item.qty} ${item.satuan}</td>
+                      <td class="py-2.5 px-3 text-right font-mono-nota">${formatRupiah(item.harga)}</td>
+                      <td class="py-2.5 px-3 text-right font-mono-nota font-semibold text-slate-900">${formatRupiah((Number(item.qty)||0)*(Number(item.harga)||0))}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-between items-start gap-6">
+              <div class="text-xs max-w-md">
+                <p class="text-slate-400 uppercase font-bold text-[10px] mb-1">Terbilang:</p>
+                <p class="italic font-semibold text-slate-700 bg-indigo-50/60 border border-indigo-100 px-3 py-2 rounded-lg">
+                  "${terbilang(totals.totalNominal)}"
+                </p>
+              </div>
+
+              <div class="w-full sm:w-72 space-y-1.5 text-xs">
+                <div class="flex justify-between text-slate-600">
+                  <span>Subtotal</span>
+                  <span class="font-mono-nota">${formatRupiah(totals.subtotal)}</span>
+                </div>
+                ${totals.ppnNominal > 0 ? `
+                  <div class="flex justify-between text-slate-600">
+                    <span>PPN (${docData.ppnPersen}%)</span>
+                    <span class="font-mono-nota">${formatRupiah(totals.ppnNominal)}</span>
+                  </div>
+                ` : ''}
+                <div class="flex justify-between text-sm font-extrabold text-slate-900 border-t-2 border-slate-900 pt-2">
+                  <span>GRAND TOTAL</span>
+                  <span class="font-mono-nota text-indigo-700">${formatRupiah(totals.totalNominal)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-8 mt-10 pt-4 text-center text-xs">
+              <div>
+                <p class="text-slate-500 mb-14">${isUmum ? 'Pembeli / Penerima Barang,' : 'Penerima Barang / Bendahara,'}</p>
+                <p class="font-bold underline text-slate-900">${isUmum ? (sch.namaSekolah || '...........................') : (sch.bendaharaBos || '...........................')}</p>
+                <p class="text-[11px] text-slate-500">${isUmum ? '' : (sch.namaSekolah || '')}</p>
+              </div>
+              <div class="relative">
+                <p class="text-slate-500 mb-3">Hormat Kami,</p>
+                ${docData.tampilkanStempel ? `
+                  <div class="stamp-box inline-block px-3 py-1 text-xs font-extrabold uppercase tracking-wider rounded mb-2">
+                    LUNAS • ${docData.namaToko}
+                  </div>
+                ` : '<div class="h-11"></div>'}
+                <p class="font-bold underline text-slate-900">${docData.namaPenerimaUang || docData.namaToko}</p>
+                <p class="text-[11px] text-slate-500">${docData.jabatanPenerima || 'Penyedia'}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 4. MODEL NOTA TOKO MATERIAL & BESI (KHUSUS REVITALISASI BANGUNAN / PEMBELIAN MATERIAL)
+      if (docData.modelTemplate === 'TOKO_BANGUNAN') {
+        const isUmum = docData.sumberDana === 'PEMBELIAN_UMUM';
+        return `
+          <div id="printable-document-area" class="${paperBg} border-2 border-slate-900 p-5 sm:p-7 text-slate-900 max-w-4xl mx-auto shadow-sm">
+            <div class="flex flex-col sm:flex-row justify-between border-b-4 border-double border-slate-900 pb-3 mb-4 gap-3">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-black tracking-tight uppercase">${docData.namaToko}</h2>
+                <p class="text-xs font-semibold">MENYEDIAKAN: SEMEN, BESI BETON, PASIR, KAYU, CAT, KERAMIK & ALAT LISTRIK</p>
+                <p class="text-xs">${docData.alamatToko || '-'} ${docData.telpToko ? `| HP/WA: ${docData.telpToko}` : ''}</p>
+              </div>
+              <div class="text-xs sm:text-right shrink-0">
+                <div class="border border-slate-900 px-3 py-1.5 bg-white/80">
+                  <p class="font-bold">NOTA PENJUALAN MATERIAL</p>
+                  <p class="font-mono-nota">No: <strong>${docData.nomorBukti}</strong></p>
+                  <p>Tgl: <span class="${handClass}">${tglFormatted}</span></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center text-xs mb-3 bg-white/60 border border-slate-400 px-3 py-2 gap-2">
+              <div>Kepada Yth: <strong class="${handClass}">${sch.namaSekolah || 'Pembeli / Pelanggan'}</strong></div>
+              <div>Keperluan: <span class="font-semibold">${docData.kodeKegiatan || (isUmum ? 'Pembelian Material' : 'Revitalisasi Bangunan Sekolah')}</span></div>
+            </div>
+
+            <table class="w-full border-collapse border-2 border-slate-900 text-xs mb-4 bg-white/70">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase">
+                  <th class="border border-slate-900 px-2 py-1.5 w-10">No</th>
+                  <th class="border border-slate-900 px-2 py-1.5 text-left">Nama Material / Bahan Bangunan</th>
+                  <th class="border border-slate-900 px-2 py-1.5 w-24">Banyaknya</th>
+                  <th class="border border-slate-900 px-2 py-1.5 text-right w-28">Harga Satuan</th>
+                  <th class="border border-slate-900 px-2 py-1.5 text-right w-32">Jumlah (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(docData.items || []).map((item, i) => `
+                  <tr>
+                    <td class="border border-slate-800 px-2 py-1.5 text-center">${i + 1}</td>
+                    <td class="border border-slate-800 px-2 py-1.5 font-medium ${handClass}">${item.nama}</td>
+                    <td class="border border-slate-800 px-2 py-1.5 text-center ${handClass}">${item.qty} ${item.satuan}</td>
+                    <td class="border border-slate-800 px-2 py-1.5 text-right font-mono-nota ${handClass}">${formatAngka(item.harga)}</td>
+                    <td class="border border-slate-800 px-2 py-1.5 text-right font-mono-nota font-bold ${handClass}">${formatAngka((Number(item.qty)||0)*(Number(item.harga)||0))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+              <tfoot>
+                <tr class="font-extrabold text-sm bg-slate-100">
+                  <td colspan="4" class="border-2 border-slate-900 px-3 py-2 text-right uppercase">Total Pembayaran</td>
+                  <td class="border-2 border-slate-900 px-3 py-2 text-right font-mono-nota">${formatRupiah(totals.totalNominal)}</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <div class="grid grid-cols-2 gap-4 text-xs pt-2 items-end">
+              <div class="text-center">
+                <p class="mb-12">Tanda Terima Barang,</p>
+                <p class="font-bold underline">(${isUmum ? (sch.namaSekolah || '............................') : (sch.ketuaRevitalisasi || sch.bendaharaBos || '............................')})</p>
+              </div>
+              <div class="text-center relative">
+                <p class="mb-2">Hormat Kami,</p>
+                ${docData.tampilkanStempel ? `
+                  <div class="stamp-red inline-block px-3 py-1 text-xs font-black uppercase rounded mb-1">
+                    LUNAS • ${docData.namaToko}
+                  </div>
+                ` : '<div class="h-10"></div>'}
+                <p class="font-bold underline">(${docData.namaPenerimaUang || docData.namaToko})</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 5. DEFAULT: MODEL NOTA KONTAN KLASIK NCR (TOKO UMUM / WARUNG / KELONTONG)
+      const isUmumDefault = docData.sumberDana === 'PEMBELIAN_UMUM';
+      return `
+        <div id="printable-document-area" class="${paperBg} border-2 border-slate-800 p-5 sm:p-6 text-slate-900 max-w-3xl mx-auto shadow-sm">
+          <div class="flex justify-between items-start border-b-2 border-slate-800 pb-2.5 mb-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold uppercase tracking-wide">${docData.namaToko}</h2>
+              <p class="text-xs text-slate-700">${docData.alamatToko || 'Alamat Toko'}</p>
+              ${docData.telpToko ? `<p class="text-xs text-slate-700">Telp/WA: ${docData.telpToko}</p>` : ''}
+            </div>
+            <div class="text-right text-xs">
+              <div class="inline-block border-2 border-slate-800 px-2.5 py-0.5 font-extrabold tracking-widest uppercase mb-1">
+                NOTA KONTAN
+              </div>
+              <p>No: <strong class="font-mono-nota">${docData.nomorBukti}</strong></p>
+              <p>Tgl: <span class="${handClass}">${tglFormatted}</span></p>
+            </div>
+          </div>
+
+          <div class="text-xs mb-3 flex justify-between items-center">
+            <div>Tuan / Toko / Instansi: <strong class="underline ${handClass}">${sch.namaSekolah || 'Pelanggan'}</strong></div>
+            <div class="text-[11px] text-slate-600">Ket: ${docData.keteranganTransaksi}</div>
+          </div>
+
+          <table class="w-full border-collapse border border-slate-800 text-xs mb-3 bg-white/65">
+            <thead>
+              <tr class="bg-slate-200/80 uppercase font-bold">
+                <th class="border border-slate-800 px-2 py-1.5 w-20">Banyaknya</th>
+                <th class="border border-slate-800 px-2 py-1.5 text-left">Nama Barang</th>
+                <th class="border border-slate-800 px-2 py-1.5 text-right w-28">Harga</th>
+                <th class="border border-slate-800 px-2 py-1.5 text-right w-32">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(docData.items || []).map(item => `
+                <tr>
+                  <td class="border border-slate-800 px-2 py-1.5 text-center ${handClass}">${item.qty} ${item.satuan}</td>
+                  <td class="border border-slate-800 px-2 py-1.5 ${handClass}">${item.nama}</td>
+                  <td class="border border-slate-800 px-2 py-1.5 text-right font-mono-nota ${handClass}">${formatAngka(item.harga)}</td>
+                  <td class="border border-slate-800 px-2 py-1.5 text-right font-mono-nota font-semibold ${handClass}">${formatAngka((Number(item.qty)||0)*(Number(item.harga)||0))}</td>
+                </tr>
+              `).join('')}
+              ${totals.ppnNominal > 0 ? `
+                <tr>
+                  <td colspan="3" class="border border-slate-800 px-2 py-1 text-right font-semibold">PPN (${docData.ppnPersen}%)</td>
+                  <td class="border border-slate-800 px-2 py-1 text-right font-mono-nota">${formatAngka(totals.ppnNominal)}</td>
+                </tr>
+              ` : ''}
+            </tbody>
+            <tfoot>
+              <tr class="font-extrabold bg-slate-100">
+                <td colspan="3" class="border border-slate-800 px-2 py-1.5 text-right uppercase">Jumlah Rp.</td>
+                <td class="border border-slate-800 px-2 py-1.5 text-right font-mono-nota text-sm">${formatAngka(totals.totalNominal)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="flex justify-between items-end text-xs pt-2">
+            <div class="text-center w-40">
+              <p class="mb-10">Tanda Terima,</p>
+              <p class="border-t border-slate-800 pt-1 font-semibold">${isUmumDefault ? (sch.namaSekolah || 'Pembeli') : (sch.bendaharaBos || 'Penerima')}</p>
+            </div>
+            <div class="text-center w-48 relative">
+              <p class="mb-2">Hormat Kami,</p>
+              ${docData.tampilkanStempel ? `
+                <div class="stamp-box inline-block px-2.5 py-0.5 text-[11px] font-extrabold uppercase rounded mb-1">
+                  LUNAS • ${docData.namaToko}
+                </div>
+              ` : '<div class="h-8"></div>'}
+              <p class="border-t border-slate-800 pt-1 font-semibold">${docData.namaPenerimaUang || docData.namaToko}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER HALAMAN LOGIN (HYBRID: ADMIN AUTH vs OPERATOR FIRESTORE)
+    // =========================================================================
+    function renderLoginView() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-white to-sky-50">
+          <div class="w-full max-w-md glass-panel rounded-3xl shadow-xl p-6 sm:p-8 border border-slate-200/80">
+            <div class="text-center mb-6">
+              <div class="w-14 h-14 rounded-2xl bg-slate-900 text-sky-400 flex items-center justify-center mx-auto mb-3 shadow-md">
+                <i data-lucide="receipt-text" class="w-7 h-7"></i>
+              </div>
+              <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">SPJ STUDIO</h1>
+              <p class="text-xs text-slate-500 mt-1">Sistem Nota Multi-Model & Kwitansi BOSP / Revitalisasi / Umum</p>
+            </div>
+
+            ${IS_PREVIEW ? `
+              <div class="mb-5 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+                <div class="font-extrabold flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+                  <span>MODE PREVIEW AKTIF</span>
+                </div>
+                <p class="text-[11px] leading-relaxed">
+                  Admin Demo: <strong>admin@sekolah.sch.id</strong> / <strong>admin123</strong><br/>
+                  Operator Demo: <strong>operator1</strong> / <strong>123</strong>
+                </p>
+              </div>
+            ` : ''}
+
+            <!-- Tab Hybrid Login -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-5">
+              <button type="button" onclick="window.__setLoginTab('admin')"
+                class="py-2 rounded-lg text-xs font-bold transition ${state.loginTab === 'admin' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">
+                Admin / Bendahara
+              </button>
+              <button type="button" onclick="window.__setLoginTab('operator')"
+                class="py-2 rounded-lg text-xs font-bold transition ${state.loginTab === 'operator' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">
+                Operator / Staf
+              </button>
+            </div>
+
+            ${state.loginError ? `
+              <div class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                <span>${state.loginError}</span>
+              </div>
+            ` : ''}
+
+            <form onsubmit="window.__handleLogin(event)" class="space-y-4">
+              ${state.loginTab === 'admin' ? `
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Email Administrator</label>
+                  <input type="email" name="email" required placeholder="admin@sekolah.sch.id"
+                    value="${IS_PREVIEW ? 'admin@sekolah.sch.id' : ''}"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-900 bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+                  <input type="password" name="password" required placeholder="••••••••"
+                    value="${IS_PREVIEW ? 'admin123' : ''}"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-900 bg-white" />
+                </div>
+              ` : `
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Username Operator</label>
+                  <input type="text" name="username" required placeholder="Masukkan username operator"
+                    value="${IS_PREVIEW ? 'operator1' : ''}"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-900 bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi</label>
+                  <input type="password" name="password" required placeholder="••••••••"
+                    value="${IS_PREVIEW ? '123' : ''}"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-slate-900 bg-white" />
+                </div>
+              `}
+
+              <button type="submit" ${state.isLoading ? 'disabled' : ''}
+                class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                <span>${state.isLoading ? 'Memverifikasi...' : 'Masuk ke Aplikasi'}</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // RENDER HALAMAN DASHBOARD
+    // =========================================================================
+    function renderDashboardPage() {
+      const totalSemua = state.transactions.reduce((s, t) => s + (Number(t.totalNominal) || 0), 0);
+      const totalBosp = state.transactions
+        .filter(t => t.sumberDana === 'BOSP_REGULER' || t.sumberDana === 'BOSP_KINERJA')
+        .reduce((s, t) => s + (Number(t.totalNominal) || 0), 0);
+      const totalRev = state.transactions
+        .filter(t => t.sumberDana === 'REVITALISASI')
+        .reduce((s, t) => s + (Number(t.totalNominal) || 0), 0);
+      const totalUmum = state.transactions
+        .filter(t => t.sumberDana === 'PEMBELIAN_UMUM')
+        .reduce((s, t) => s + (Number(t.totalNominal) || 0), 0);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Ringkasan Pelaporan & Transaksi</h1>
+              <p class="text-xs text-slate-500 mt-0.5">${state.schoolSettings.namaSekolah || 'Lengkapi profil lembaga/pembeli di menu Toko & Lembaga'}</p>
+            </div>
+            <button onclick="window.__nav('studio')"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Buat Nota / Kwitansi Baru</span>
+            </button>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-slate-500 uppercase">Total Seluruh Transaksi</span>
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p class="text-xl font-extrabold text-slate-900 font-mono-nota">${formatRupiah(totalSemua)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">${state.transactions.length} dokumen nota & kwitansi tercatat</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-sky-700 uppercase">Dana BOSP</span>
+                <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+                  <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p class="text-xl font-extrabold text-slate-900 font-mono-nota">${formatRupiah(totalBosp)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Belanja operasional & administrasi</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-amber-700 uppercase">Bantuan Revitalisasi</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                  <i data-lucide="hard-hat" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p class="text-xl font-extrabold text-slate-900 font-mono-nota">${formatRupiah(totalRev)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Material bangunan & rehabilitasi</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold text-emerald-700 uppercase">Pembelian Umum</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <p class="text-xl font-extrabold text-slate-900 font-mono-nota">${formatRupiah(totalUmum)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Transaksi pembelian biasa / non-SPJ</p>
+            </div>
+          </div>
+
+          <!-- Transaksi Terbaru -->
+          <div class="glass-panel rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-extrabold text-slate-900">Dokumen Nota & Kwitansi Terbaru</h2>
+              <button onclick="window.__nav('archive')" class="text-xs font-bold text-indigo-600 hover:underline">Lihat Semua Arsip →</button>
+            </div>
+
+            ${state.transactions.length === 0 ? `
+              <div class="text-center py-10 border border-dashed border-slate-300 rounded-xl">
+                <i data-lucide="file-spreadsheet" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+                <p class="text-sm font-bold text-slate-700">Belum ada dokumen nota atau kwitansi</p>
+                <p class="text-xs text-slate-500 mt-1">Mulai buat bukti transaksi pertama melalui menu Studio Nota.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                      <th class="py-2.5 px-2">No. Bukti & Tgl</th>
+                      <th class="py-2.5 px-2">Toko / Penyedia</th>
+                      <th class="py-2.5 px-2">Sumber Dana</th>
+                      <th class="py-2.5 px-2 text-right">Nominal</th>
+                      <th class="py-2.5 px-2 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.transactions.slice(0, 5).map(trx => `
+                      <tr class="hover:bg-slate-50/80">
+                        <td class="py-3 px-2">
+                          <div class="font-bold font-mono-nota text-slate-900">${trx.nomorBukti}</div>
+                          <div class="text-[11px] text-slate-500">${formatTanggalIndo(trx.tanggal)}</div>
+                        </td>
+                        <td class="py-3 px-2">
+                          <div class="font-semibold text-slate-800">${trx.namaToko}</div>
+                          <div class="text-[11px] text-slate-500 truncate max-w-[200px]">${trx.keteranganTransaksi}</div>
+                        </td>
+                        <td class="py-3 px-2">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${trx.sumberDana === 'REVITALISASI' ? 'bg-amber-100 text-amber-800' : trx.sumberDana === 'PEMBELIAN_UMUM' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">
+                            ${getSumberDanaLabel(trx.sumberDana)}
+                          </span>
+                        </td>
+                        <td class="py-3 px-2 text-right font-mono-nota font-bold text-slate-900">
+                          ${formatRupiah(trx.totalNominal)}
+                        </td>
+                        <td class="py-3 px-2 text-right">
+                          <button onclick="window.__openPreview('${trx.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">
+                            Cetak
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudioPage() {
+      const s = state.studio;
+      const totals = calculateStudioTotals(s);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                ${s.editingId ? 'Edit Nota / Kwitansi SPJ' : 'Studio Pembuat Nota & Kwitansi'}
+              </h1>
+              <p class="text-xs text-slate-500">Pilih gaya toko klasik hingga modern, atur rincian belanja, dan cetak siap SPJ.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="window.__saveTransaction()"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Simpan ke Arsip</span>
+              </button>
+              <button type="button" onclick="window.print()"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Cetak / PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <!-- PANEL KIRI: FORM EDITOR -->
+            <div class="xl:col-span-5 space-y-4 no-print">
+              <!-- Card 1: Pilih Model & Gaya Toko -->
+              <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                  <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i>
+                  <span>1. Jenis Dokumen & Model Toko</span>
+                </h2>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="window.__updateStudio('jenisDokumen', 'NOTA_TOKO')"
+                    class="p-2.5 rounded-xl border text-left transition ${s.jenisDokumen === 'NOTA_TOKO' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}">
+                    <div class="text-xs font-bold">Nota Toko / Faktur</div>
+                    <div class="text-[10px] opacity-75">Bukti belanja penyedia</div>
+                  </button>
+                  <button type="button" onclick="window.__updateStudio('jenisDokumen', 'KWITANSI_SPJ')"
+                    class="p-2.5 rounded-xl border text-left transition ${s.jenisDokumen === 'KWITANSI_SPJ' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700'}">
+                    <div class="text-xs font-bold">Kwitansi Resmi SPJ</div>
+                    <div class="text-[10px] opacity-75">Terbilang & TTD 3 Pihak</div>
+                  </button>
+                </div>
+
+                ${s.jenisDokumen === 'NOTA_TOKO' ? `
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Gaya / Model Nota Toko</label>
+                    <select onchange="window.__updateStudio('modelTemplate', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                      <option value="KLASIK_NCR" ${s.modelTemplate === 'KLASIK_NCR' ? 'selected' : ''}>Model 1: Nota Kontan Klasik (Kertas NCR Tradisional)</option>
+                      <option value="TOKO_BANGUNAN" ${s.modelTemplate === 'TOKO_BANGUNAN' ? 'selected' : ''}>Model 2: Nota Toko Material & Besi (Khusus Revitalisasi)</option>
+                      <option value="MODERN_CORPORATE" ${s.modelTemplate === 'MODERN_CORPORATE' ? 'selected' : ''}>Model 3: Invoice / Faktur CV & PT Modern</option>
+                      <option value="STRUK_THERMAL" ${s.modelTemplate === 'STRUK_THERMAL' ? 'selected' : ''}>Model 4: Struk Kasir Thermal Minimarket / Toko ATK</option>
+                    </select>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">Warna Kertas Nota</label>
+                      <select onchange="window.__updateStudio('warnaKertas', this.value)"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                        <option value="white" ${s.warnaKertas === 'white' ? 'selected' : ''}>Putih Bersih (Asli)</option>
+                        <option value="pink" ${s.warnaKertas === 'pink' ? 'selected' : ''}>Merah Muda (NCR Copy)</option>
+                        <option value="yellow" ${s.warnaKertas === 'yellow' ? 'selected' : ''}>Kuning (Arsip Toko)</option>
+                        <option value="blue" ${s.warnaKertas === 'blue' ? 'selected' : ''}>Biru Muda (NCR)</option>
+                      </select>
+                    </div>
+                    <div class="flex flex-col justify-center gap-1.5 pt-3">
+                      <label class="flex items-center gap-2 text-xs cursor-pointer">
+                        <input type="checkbox" ${s.tulisanTanganMode ? 'checked' : ''} onchange="window.__updateStudio('tulisanTanganMode', this.checked)" class="rounded" />
+                        <span>Gaya Tulisan Tangan</span>
+                      </label>
+                      <label class="flex items-center gap-2 text-xs cursor-pointer">
+                        <input type="checkbox" ${s.tampilkanStempel ? 'checked' : ''} onchange="window.__updateStudio('tampilkanStempel', this.checked)" class="rounded" />
+                        <span>Stempel Lunas Toko</span>
+                      </label>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-sky-800">
+                    Format Kwitansi Resmi otomatis menyesuaikan penandatangan <strong>BOSP</strong> atau <strong>Panitia Revitalisasi Sekolah</strong>.
+                  </div>
+                `}
+              </div>
+
+              <!-- Card 2: Administrasi SPJ & Data Toko -->
+              <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                  <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
+                  <span>2. Administrasi SPJ & Identitas Toko</span>
+                </h2>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Sumber Dana / Kategori</label>
+                    <select onchange="window.__updateStudio('sumberDana', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+                      <option value="BOSP_REGULER" ${s.sumberDana === 'BOSP_REGULER' ? 'selected' : ''}>BOSP Reguler</option>
+                      <option value="BOSP_KINERJA" ${s.sumberDana === 'BOSP_KINERJA' ? 'selected' : ''}>BOSP Kinerja</option>
+                      <option value="REVITALISASI" ${s.sumberDana === 'REVITALISASI' ? 'selected' : ''}>Bantuan Revitalisasi</option>
+                      <option value="PEMBELIAN_UMUM" ${s.sumberDana === 'PEMBELIAN_UMUM' ? 'selected' : ''}>Pembelian Umum / Biasa</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Tanggal Transaksi</label>
+                    <input type="date" value="${s.tanggal}" onchange="window.__updateStudio('tanggal', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomor Bukti / Nota</label>
+                    <input type="text" value="${s.nomorBukti}" oninput="window.__updateStudioLive('nomorBukti', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Kode Rekening (Opsional)</label>
+                    <input type="text" value="${s.kodeRekening}" oninput="window.__updateStudioLive('kodeRekening', this.value)"
+                      placeholder="5.1.02.01..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Kegiatan / Keperluan Pembelian</label>
+                  <input type="text" value="${s.kodeKegiatan}" oninput="window.__updateStudioLive('kodeKegiatan', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+
+                <hr class="border-slate-200" />
+
+                <!-- Pilih dari Master Toko Rekanan -->
+                <div>
+                  <label class="block text-[11px] font-bold text-indigo-700 mb-1">Ambil Cepat dari Master Toko Rekanan</label>
+                  <select onchange="window.__selectVendorForStudio(this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/40 text-xs font-semibold">
+                    <option value="">-- Ketik Manual atau Pilih Toko Tersimpan --</option>
+                    ${state.vendors.map(v => `<option value="${v.id}" ${s.vendorId === v.id ? 'selected' : ''}>${v.namaToko} (${v.kategori})</option>`).join('')}
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Toko / Penyedia *</label>
+                    <input type="text" value="${s.namaToko}" oninput="window.__updateStudioLive('namaToko', this.value)"
+                      placeholder="Contoh: TB. Maju Jaya" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Pemilik / Kasir</label>
+                    <input type="text" value="${s.namaPenerimaUang}" oninput="window.__updateStudioLive('namaPenerimaUang', this.value)"
+                      placeholder="Nama Penandatangan Toko" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Alamat Toko</label>
+                  <input type="text" value="${s.alamatToko}" oninput="window.__updateStudioLive('alamatToko', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">No. Telp / HP Toko</label>
+                    <input type="text" value="${s.telpToko}" oninput="window.__updateStudioLive('telpToko', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">NPWP Toko (Opsional)</label>
+                    <input type="text" value="${s.npwpToko}" oninput="window.__updateStudioLive('npwpToko', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Uraian Pembayaran (Untuk Kwitansi)</label>
+                  <textarea rows="2" oninput="window.__updateStudioLive('keteranganTransaksi', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${s.keteranganTransaksi}</textarea>
+                </div>
+              </div>
+
+              <!-- Card 3: Rincian Barang / Material -->
+              <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                    <i data-lucide="shopping-cart" class="w-4 h-4 text-indigo-600"></i>
+                    <span>3. Rincian Barang / Material</span>
+                  </h2>
+                  <button type="button" onclick="window.__addStudioItem()"
+                    class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Baris
+                  </button>
+                </div>
+
+                <div class="space-y-2.5">
+                  ${s.items.map((item, idx) => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <input type="text" value="${item.nama}" placeholder="Nama barang / material"
+                          oninput="window.__updateStudioItemLive(${idx}, 'nama', this.value)"
+                          class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+                        ${s.items.length > 1 ? `
+                          <button type="button" onclick="window.__removeStudioItem(${idx})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        ` : ''}
+                      </div>
+                      <div class="grid grid-cols-3 gap-2">
+                        <div>
+                          <label class="text-[10px] text-slate-500">Qty</label>
+                          <input type="number" min="1" step="any" value="${item.qty}"
+                            oninput="window.__updateStudioItemLive(${idx}, 'qty', this.value)"
+                            class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white" />
+                        </div>
+                        <div>
+                          <label class="text-[10px] text-slate-500">Satuan</label>
+                          <input type="text" value="${item.satuan}" placeholder="Rim/Zak/Bh"
+                            oninput="window.__updateStudioItemLive(${idx}, 'satuan', this.value)"
+                            class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white" />
+                        </div>
+                        <div>
+                          <label class="text-[10px] text-slate-500">Harga Satuan</label>
+                          <input type="number" min="0" value="${item.harga}"
+                            oninput="window.__updateStudioItemLive(${idx}, 'harga', this.value)"
+                            class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-mono-nota bg-white" />
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN (%)</label>
+                    <select onchange="window.__updateStudio('ppnPersen', Number(this.value))"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                      <option value="0" ${s.ppnPersen === 0 ? 'selected' : ''}>0% (Non-PPN)</option>
+                      <option value="11" ${s.ppnPersen === 11 ? 'selected' : ''}>11% (PPN)</option>
+                      <option value="12" ${s.ppnPersen === 12 ? 'selected' : ''}>12% (PPN)</option>
+                    </select>
+                  </div>
+                  <div class="text-right flex flex-col justify-center">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Total Akhir</span>
+                    <span id="studio-total-akhir-label" class="text-base font-extrabold text-slate-900 font-mono-nota">${formatRupiah(totals.totalNominal)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL KANAN: LIVE PREVIEW KERTAS NOTA / KWITANSI -->
+            <div class="xl:col-span-7">
+              <div class="bg-slate-200/70 border border-slate-300 rounded-2xl p-3 sm:p-6">
+                <div class="flex items-center justify-between mb-3 no-print">
+                  <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-4 h-4 text-slate-700"></i>
+                    <span>Pratinjau Dokumen Siap Cetak</span>
+                  </span>
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-white text-slate-700 font-semibold border border-slate-300">
+                    ${s.jenisDokumen === 'KWITANSI_SPJ' ? 'Kwitansi Resmi' : s.modelTemplate.replace('_', ' ')}
+                  </span>
+                </div>
+
+                <!-- Area yang dicetak saat Print -->
+                <div id="live-document-preview-box" class="overflow-x-auto">
+                  ${renderDocumentPaper(s)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderArchivePage() {
+      const f = state.archiveFilter;
+      const filtered = state.transactions.filter(t => {
+        const matchSearch = !f.search ||
+          (t.namaToko || '').toLowerCase().includes(f.search.toLowerCase()) ||
+          (t.nomorBukti || '').toLowerCase().includes(f.search.toLowerCase()) ||
+          (t.keteranganTransaksi || '').toLowerCase().includes(f.search.toLowerCase());
+        const matchSumber = f.sumberDana === 'ALL' || t.sumberDana === f.sumberDana;
+        const matchJenis = f.jenisDokumen === 'ALL' || t.jenisDokumen === f.jenisDokumen;
+        return matchSearch && matchSumber && matchJenis;
+      });
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Arsip & Riwayat SPJ</h1>
+              <p class="text-xs text-slate-500">Kelola, duplikasi, edit, dan cetak ulang seluruh bukti pengeluaran BOSP & Revitalisasi.</p>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="glass-panel rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" value="${f.search}" placeholder="Cari nomor bukti, nama toko, atau uraian..."
+              oninput="window.__updateArchiveFilter('search', this.value)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+
+            <select onchange="window.__updateArchiveFilter('sumberDana', this.value)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+              <option value="ALL" ${f.sumberDana === 'ALL' ? 'selected' : ''}>Semua Sumber Dana / Kategori</option>
+              <option value="BOSP_REGULER" ${f.sumberDana === 'BOSP_REGULER' ? 'selected' : ''}>BOSP Reguler</option>
+              <option value="BOSP_KINERJA" ${f.sumberDana === 'BOSP_KINERJA' ? 'selected' : ''}>BOSP Kinerja</option>
+              <option value="REVITALISASI" ${f.sumberDana === 'REVITALISASI' ? 'selected' : ''}>Bantuan Revitalisasi</option>
+              <option value="PEMBELIAN_UMUM" ${f.sumberDana === 'PEMBELIAN_UMUM' ? 'selected' : ''}>Pembelian Umum / Biasa</option>
+            </select>
+
+            <select onchange="window.__updateArchiveFilter('jenisDokumen', this.value)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+              <option value="ALL" ${f.jenisDokumen === 'ALL' ? 'selected' : ''}>Semua Jenis Dokumen</option>
+              <option value="NOTA_TOKO" ${f.jenisDokumen === 'NOTA_TOKO' ? 'selected' : ''}>Nota Toko / Faktur</option>
+              <option value="KWITANSI_SPJ" ${f.jenisDokumen === 'KWITANSI_SPJ' ? 'selected' : ''}>Kwitansi Resmi SPJ</option>
+            </select>
+          </div>
+
+          <!-- List Arsip -->
+          ${filtered.length === 0 ? `
+            <div class="glass-panel rounded-2xl p-12 text-center">
+              <i data-lucide="folder-open" class="w-12 h-12 text-slate-300 mx-auto mb-2"></i>
+              <p class="text-sm font-bold text-slate-700">Tidak ada dokumen ditemukan</p>
+              <p class="text-xs text-slate-500 mt-1">Silakan ubah kata kunci pencarian atau buat dokumen baru.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${filtered.map(trx => `
+                <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-slate-300 transition">
+                  <div>
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                      <div>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${trx.sumberDana === 'REVITALISASI' ? 'bg-amber-100 text-amber-800' : trx.sumberDana === 'PEMBELIAN_UMUM' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">
+                          ${getSumberDanaLabel(trx.sumberDana)}
+                        </span>
+                        <span class="ml-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">
+                          ${trx.jenisDokumen === 'KWITANSI_SPJ' ? 'Kwitansi SPJ' : 'Nota Toko'}
+                        </span>
+                      </div>
+                      <span class="text-xs font-mono-nota font-bold text-slate-500">${trx.nomorBukti}</span>
+                    </div>
+
+                    <h3 class="text-base font-extrabold text-slate-900">${trx.namaToko}</h3>
+                    <p class="text-xs text-slate-500 mb-2">${formatTanggalIndo(trx.tanggal)} • Dibuat oleh: ${trx.createdBy || 'Admin'}</p>
+                    <p class="text-xs text-slate-700 line-clamp-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                      ${trx.keteranganTransaksi}
+                    </p>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+                    <div>
+                      <span class="text-[10px] text-slate-400 uppercase font-bold block">Total Nominal</span>
+                      <span class="text-base font-extrabold font-mono-nota text-slate-900">${formatRupiah(trx.totalNominal)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="window.__openPreview('${trx.id}')" title="Pratinjau & Cetak"
+                        class="p-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>Cetak</span>
+                      </button>
+                      <button onclick="window.__duplicateTrx('${trx.id}')" title="Duplikat Nota"
+                        class="p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button onclick="window.__editTrx('${trx.id}')" title="Edit Dokumen"
+                        class="p-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      ${state.user?.role === 'admin' ? `
+                        <button onclick="window.__deleteTrx('${trx.id}')" title="Hapus Dokumen"
+                          class="p-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderVendorsAndSchoolPage() {
+      const sch = state.schoolSettings;
+      const vf = state.vendorForm;
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Master Toko Rekanan & Profil Lembaga</h1>
+            <p class="text-xs text-slate-500">Atur data penandatangan SPJ BOSP/Revitalisasi serta database toko penyedia.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Form Profil Sekolah & Penandatangan -->
+            <form onsubmit="window.__saveSchoolSettings(event)" class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-3.5">
+              <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2 border-b border-slate-200 pb-2.5">
+                <i data-lucide="school" class="w-4 h-4 text-indigo-600"></i>
+                <span>Identitas Sekolah & Pejabat Penandatangan</span>
+              </h2>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Satuan Pendidikan</label>
+                  <input type="text" name="namaSekolah" value="${sch.namaSekolah}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">NPSN</label>
+                  <input type="text" name="npsn" value="${sch.npsn}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Alamat Sekolah</label>
+                  <input type="text" name="alamatSekolah" value="${sch.alamatSekolah}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Kabupaten / Kota</label>
+                  <input type="text" name="kecamatanKab" value="${sch.kecamatanKab}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2.5">
+                <p class="text-[11px] font-extrabold text-sky-900 uppercase">Penandatangan SPJ Dana BOSP</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+                    <input type="text" name="kepalaSekolah" value="${sch.kepalaSekolah}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">NIP Kepala Sekolah</label>
+                    <input type="text" name="nipKepsek" value="${sch.nipKepsek}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Nama Bendahara BOSP</label>
+                    <input type="text" name="bendaharaBos" value="${sch.bendaharaBos}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">NIP Bendahara</label>
+                    <input type="text" name="nipBendahara" value="${sch.nipBendahara}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                <p class="text-[11px] font-extrabold text-amber-900 uppercase">Panitia Bantuan Revitalisasi Bangunan</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Ketua Panitia Pembangunan</label>
+                    <input type="text" name="ketuaRevitalisasi" value="${sch.ketuaRevitalisasi}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Bendahara Panitia Revitalisasi</label>
+                    <input type="text" name="bendaharaRevitalisasi" value="${sch.bendaharaRevitalisasi}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                Simpan Profil Sekolah & Penandatangan
+              </button>
+            </form>
+
+            <!-- Master Toko Rekanan -->
+            <div class="lg:col-span-6 space-y-4">
+              <form onsubmit="window.__saveVendor(event)" class="glass-panel rounded-2xl p-5 space-y-3">
+                <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2 border-b border-slate-200 pb-2.5">
+                  <i data-lucide="store" class="w-4 h-4 text-indigo-600"></i>
+                  <span>${vf.id ? 'Edit Toko Rekanan' : 'Tambah Toko / Penyedia Rekanan'}</span>
+                </h2>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Toko / CV / PT *</label>
+                    <input type="text" required value="${vf.namaToko}" oninput="window.__updateVendorForm('namaToko', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Kategori Usaha</label>
+                    <select onchange="window.__updateVendorForm('kategori', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                      <option value="ATK & Fotokopi" ${vf.kategori === 'ATK & Fotokopi' ? 'selected' : ''}>ATK & Fotokopi</option>
+                      <option value="Material & Bahan Bangunan" ${vf.kategori === 'Material & Bahan Bangunan' ? 'selected' : ''}>Material & Bahan Bangunan</option>
+                      <option value="Konsumsi & Rapat" ${vf.kategori === 'Konsumsi & Rapat' ? 'selected' : ''}>Konsumsi & Rapat</option>
+                      <option value="Elektronik & Komputer" ${vf.kategori === 'Elektronik & Komputer' ? 'selected' : ''}>Elektronik & Komputer</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Pemilik / Direktur</label>
+                    <input type="text" value="${vf.pemilik}" oninput="window.__updateVendorForm('pemilik', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Model Nota Bawaan</label>
+                    <select onchange="window.__updateVendorForm('defaultTemplate', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                      <option value="KLASIK_NCR" ${vf.defaultTemplate === 'KLASIK_NCR' ? 'selected' : ''}>Nota Kontan Klasik NCR</option>
+                      <option value="TOKO_BANGUNAN" ${vf.defaultTemplate === 'TOKO_BANGUNAN' ? 'selected' : ''}>Nota Material Bangunan</option>
+                      <option value="MODERN_CORPORATE" ${vf.defaultTemplate === 'MODERN_CORPORATE' ? 'selected' : ''}>Invoice Modern CV/PT</option>
+                      <option value="STRUK_THERMAL" ${vf.defaultTemplate === 'STRUK_THERMAL' ? 'selected' : ''}>Struk Kasir Thermal</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">No. Telepon / HP</label>
+                    <input type="text" value="${vf.telepon}" oninput="window.__updateVendorForm('telepon', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">NPWP Toko</label>
+                    <input type="text" value="${vf.npwp}" oninput="window.__updateVendorForm('npwp', this.value)"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Alamat Lengkap Toko</label>
+                  <input type="text" value="${vf.alamat}" oninput="window.__updateVendorForm('alamat', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                  ${vf.id ? 'Perbarui Data Toko' : '+ Simpan Toko Rekanan'}
+                </button>
+              </form>
+
+              <!-- Daftar Toko Tersimpan -->
+              <div class="glass-panel rounded-2xl p-5 space-y-3">
+                <h3 class="text-xs font-extrabold uppercase text-slate-600">Daftar Toko Rekanan (${state.vendors.length})</h3>
+                ${state.vendors.length === 0 ? `
+                  <p class="text-xs text-slate-500 text-center py-4">Belum ada toko rekanan tersimpan.</p>
+                ` : `
+                  <div class="space-y-2.5">
+                    ${state.vendors.map(v => `
+                      <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">
+                        <div>
+                          <div class="text-xs font-extrabold text-slate-900">${v.namaToko}</div>
+                          <div class="text-[11px] text-slate-500">${v.kategori} • ${v.alamat || '-'}</div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                          <button onclick="window.__editVendor('${v.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button onclick="window.__deleteVendor('${v.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOperatorsPage() {
+      const of = state.operatorForm;
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Manajemen Akun Operator</h1>
+            <p class="text-xs text-slate-500">Buat akun staf/operator yang dapat menginput dan mencetak nota SPJ tanpa akses penuh Admin.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form onsubmit="window.__saveOperator(event)" class="lg:col-span-5 glass-panel rounded-2xl p-5 space-y-3.5 h-fit">
+              <h2 class="text-sm font-extrabold text-slate-900 border-b border-slate-200 pb-2.5">
+                ${of.id ? 'Edit Akun Operator' : 'Tambah Operator Baru'}
+              </h2>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Lengkap *</label>
+                <input type="text" required value="${of.namaLengkap}" oninput="window.__updateOperatorForm('namaLengkap', this.value)"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Jabatan / Tugas</label>
+                <input type="text" value="${of.jabatan}" oninput="window.__updateOperatorForm('jabatan', this.value)"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Username Login *</label>
+                  <input type="text" required value="${of.username}" oninput="window.__updateOperatorForm('username', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Password *</label>
+                  <input type="text" required value="${of.password}" oninput="window.__updateOperatorForm('password', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-nota" />
+                </div>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" ${of.statusAktif ? 'checked' : ''} onchange="window.__updateOperatorForm('statusAktif', this.checked)" />
+                <span>Akun Aktif (Diizinkan Login)</span>
+              </label>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                ${of.id ? 'Simpan Perubahan' : '+ Daftarkan Operator'}
+              </button>
+            </form>
+
+            <div class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-3">
+              <h2 class="text-sm font-extrabold text-slate-900">Daftar Operator Terdaftar (${state.operators.length})</h2>
+              ${state.operators.length === 0 ? `
+                <p class="text-xs text-slate-500 text-center py-8">Belum ada operator terdaftar.</p>
+              ` : `
+                <div class="space-y-2.5">
+                  ${state.operators.map(op => `
+                    <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs font-extrabold text-slate-900">${op.namaLengkap}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${op.statusAktif ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                            ${op.statusAktif ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${op.jabatan} • User: <code class="font-mono-nota text-slate-800">${op.username}</code></p>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="window.__editOperator('${op.id}')" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="window.__deleteOperator('${op.id}')" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MAIN SHELL RENDERER (SIDEBAR DESKTOP + BOTTOM NAV MOBILE + MODAL CETAK)
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('spj-app-root');
+      if (!root) return;
+
+      if (!state.user) {
+        root.innerHTML = renderLoginView();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      const menus = [
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+        { id: 'studio', label: 'Buat Nota', icon: 'file-plus-2' },
+        { id: 'archive', label: 'Arsip SPJ', icon: 'archive' },
+        { id: 'vendors', label: 'Toko & Lembaga', icon: 'store' },
+        ...(state.user.role === 'admin' ? [{ id: 'operators', label: 'Operator', icon: 'users' }] : [])
+      ];
+
+      let activeContent = '';
+      if (state.activeMenu === 'dashboard') activeContent = renderDashboardPage();
+      else if (state.activeMenu === 'studio') activeContent = renderStudioPage();
+      else if (state.activeMenu === 'archive') activeContent = renderArchivePage();
+      else if (state.activeMenu === 'vendors') activeContent = renderVendorsAndSchoolPage();
+      else if (state.activeMenu === 'operators' && state.user.role === 'admin') activeContent = renderOperatorsPage();
+
+      root.innerHTML = `
+        <!-- Toast Notification -->
+        ${state.toast ? `
+          <div class="fixed top-4 right-4 z-[100000] px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 no-print ${state.toast.type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'}">
+            <i data-lucide="${state.toast.type === 'error' ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4"></i>
+            <span>${state.toast.message}</span>
+          </div>
+        ` : ''}
+
+        <!-- Modal Preview Cetak dari Arsip -->
+        ${state.previewModalDoc ? `
+          <div class="fixed inset-0 z-[99999] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+            <div class="bg-slate-100 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+              <div class="p-4 bg-white border-b border-slate-200 flex items-center justify-between no-print">
+                <span class="text-xs font-extrabold text-slate-900">Pratinjau Cetak: ${state.previewModalDoc.nomorBukti}</span>
+                <div class="flex items-center gap-2">
+                  <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Cetak Sekarang
+                  </button>
+                  <button onclick="window.__closePreview()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="p-4 sm:p-6 overflow-y-auto">
+                ${renderDocumentPaper(state.previewModalDoc)}
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- DESKTOP FIXED SIDEBAR -->
+        <aside id="desktop-sidebar" class="fixed top-0 left-0 bottom-0 w-[268px] glass-nav border-r border-slate-200 flex-col justify-between p-5 z-40 no-print">
+          <div>
+            <div class="flex items-center gap-3 pb-5 mb-5 border-b border-slate-200">
+              <div class="w-10 h-10 rounded-xl bg-slate-900 text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="receipt-text" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900 tracking-tight">SPJ STUDIO</div>
+                <div class="text-[10px] font-semibold text-slate-500">BOSP & Revitalisasi</div>
+              </div>
+            </div>
+
+            ${IS_PREVIEW ? `
+              <div class="mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                Mode Preview Aktif (Memori Lokal)
+              </div>
+            ` : ''}
+
+            <nav class="space-y-1.5">
+              ${menus.map(m => `
+                <button onclick="window.__nav('${m.id}')"
+                  class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition ${state.activeMenu === m.id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}">
+                  <i data-lucide="${m.icon}" class="w-4 h-4"></i>
+                  <span>${m.label}</span>
+                </button>
+              `).join('')}
+            </nav>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 space-y-3">
+            <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-extrabold text-slate-900 truncate">${state.user.name}</div>
+              <div class="text-[10px] uppercase font-bold text-indigo-600">${state.user.role}</div>
+            </div>
+            <button onclick="window.__handleLogout()"
+              class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <span>Keluar Aplikasi</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- MOBILE FLOATING BOTTOM NAVIGATION BAR -->
+        <nav id="mobile-bottom-nav" class="fixed bottom-3 left-3 right-3 glass-nav border border-slate-200/90 shadow-xl rounded-2xl px-2 py-1.5 justify-around items-center z-50 no-print">
+          ${menus.map(m => `
+            <button onclick="window.__nav('${m.id}')"
+              class="flex flex-col items-center justify-center py-1.5 px-2.5 rounded-xl transition ${state.activeMenu === m.id ? 'bg-slate-900 text-white' : 'text-slate-500'}">
+              <i data-lucide="${m.icon}" class="w-4 h-4 mb-0.5"></i>
+              <span class="text-[10px] font-bold">${m.label}</span>
+            </button>
+          `).join('')}
+          <button onclick="window.__handleLogout()" class="flex flex-col items-center justify-center py-1.5 px-2.5 rounded-xl text-rose-600">
+            <i data-lucide="log-out" class="w-4 h-4 mb-0.5"></i>
+            <span class="text-[10px] font-bold">Keluar</span>
+          </button>
+        </nav>
+
+        <!-- MAIN WORKSPACE -->
+        <main id="main-content-wrapper" class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+          ${activeContent}
+        </main>
+      `;
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // GLOBAL EVENT BINDINGS UNTUK INTERAKSI UI
+    // =========================================================================
+    window.__setLoginTab = (tab) => { state.loginTab = tab; state.loginError = ''; render(); };
+    window.__handleLogin = handleLogin;
+    window.__handleLogout = handleLogout;
+    window.__nav = (menu) => { state.activeMenu = menu; render(); };
+
+    window.__updateStudio = (key, val) => {
+      state.studio[key] = val;
+      render();
+    };
+
+    // Partial DOM Update agar mengetik di nota/kwitansi mulus tanpa jeda/kehilangan fokus
+    function refreshStudioPreviewOnly() {
+      const previewBox = document.getElementById('live-document-preview-box');
+      if (previewBox) {
+        previewBox.innerHTML = renderDocumentPaper(state.studio);
+      }
+      const totalLabel = document.getElementById('studio-total-akhir-label');
+      if (totalLabel) {
+        const totals = calculateStudioTotals(state.studio);
+        totalLabel.textContent = formatRupiah(totals.totalNominal);
+      }
+    }
+
+    window.__updateStudioLive = (key, val) => {
+      state.studio[key] = val;
+      refreshStudioPreviewOnly();
+    };
+
+    window.__selectVendorForStudio = (vendorId) => {
+      state.studio.vendorId = vendorId;
+      const v = state.vendors.find(x => x.id === vendorId);
+      if (v) {
+        state.studio.namaToko = v.namaToko;
+        state.studio.alamatToko = v.alamat || '';
+        state.studio.telpToko = v.telepon || '';
+        state.studio.npwpToko = v.npwp || '';
+        state.studio.namaPenerimaUang = v.pemilik || v.namaToko;
+        if (v.defaultTemplate) state.studio.modelTemplate = v.defaultTemplate;
+      }
+      render();
+    };
+
+    window.__addStudioItem = () => {
+      state.studio.items.push({ nama: '', qty: 1, satuan: 'Bh', harga: 0 });
+      render();
+    };
+
+    window.__removeStudioItem = (idx) => {
+      state.studio.items.splice(idx, 1);
+      render();
+    };
+
+    window.__updateStudioItem = (idx, field, val) => {
+      state.studio.items[idx][field] = val;
+      render();
+    };
+
+    window.__updateStudioItemLive = (idx, field, val) => {
+      state.studio.items[idx][field] = val;
+      refreshStudioPreviewOnly();
+    };
+
+    window.__saveTransaction = saveTransaction;
+    window.__deleteTrx = deleteTransaction;
+    window.__editTrx = (id) => {
+      const trx = state.transactions.find(t => t.id === id);
+      if (trx) loadTransactionToStudio(trx, false);
+    };
+    window.__duplicateTrx = (id) => {
+      const trx = state.transactions.find(t => t.id === id);
+      if (trx) loadTransactionToStudio(trx, true);
+    };
+
+    window.__openPreview = (id) => {
+      const trx = state.transactions.find(t => t.id === id);
+      if (trx) {
+        state.previewModalDoc = trx;
+        render();
+      }
+    };
+    window.__closePreview = () => {
+      state.previewModalDoc = null;
+      render();
+    };
+
+    window.__updateArchiveFilter = (key, val) => {
+      state.archiveFilter[key] = val;
+      render();
+    };
+
+    window.__saveSchoolSettings = saveSchoolSettings;
+    window.__updateVendorForm = (k, v) => { state.vendorForm[k] = v; };
+    window.__saveVendor = saveVendor;
+    window.__editVendor = (id) => {
+      const v = state.vendors.find(x => x.id === id);
+      if (v) { state.vendorForm = { ...v }; render(); }
+    };
+    window.__deleteVendor = deleteVendor;
+
+    window.__updateOperatorForm = (k, v) => { state.operatorForm[k] = v; };
+    window.__saveOperator = saveOperator;
+    window.__editOperator = (id) => {
+      const o = state.operators.find(x => x.id === id);
+      if (o) { state.operatorForm = { ...o }; render(); }
+    };
+    window.__deleteOperator = deleteOperator;
+
+    // =========================================================================
+    // BOOTSTRAP APLIKASI
+    // =========================================================================
+    (async function boot() {
+      await initFirebaseIfProduction();
+      if (!IS_PREVIEW && fbAuth) {
+        fbFns.onAuthStateChanged(fbAuth, async (user) => {
+          if (user && !state.user) {
+            state.user = {
+              role: 'admin',
+              name: user.displayName || 'Administrator SPJ',
+              emailOrUsername: user.email,
+              id: user.uid
+            };
+            await subscribeProductionData();
+          }
+          render();
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
